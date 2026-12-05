@@ -1,0 +1,18 @@
+services:
+  frigate:
+    image: ghcr.io/blakeblackshear/frigate:stable
+    container_name: frigate
+    restart: unless-stopped
+    shm_size: 256mb
+    devices:
+      - /dev/dri:/dev/dri
+    ports:
+      - "5000:5000"
+      - "8554:8554"
+    volumes:
+      - /volume1/docker/frigate/config:/config
+      - /volume1/surveillance/frigate:/media/frigate
+      - type: tmpfs
+        target: /tmp/cache
+        tmpfs:
+          size: 1000000000

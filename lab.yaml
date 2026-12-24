@@ -1,0 +1,13 @@
+slug: smart-home-kit
+name: Smart Home Kit
+url: https://github.com/borntojesus/PR-SMART-HOME-KIT
+status: active
+sections:
+  - { key: docs, title: Документи, path: docs }
+brand:
+  name: Smart Home Kit
+  kind: service
+  system: house
+  accent: "#2f6fb5"
+  mark: { type: monogram, text: S }
+  media: private

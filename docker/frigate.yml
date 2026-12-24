@@ -7,7 +7,7 @@ services:
     devices:
       - /dev/dri:/dev/dri
     ports:
-      - "5000:5000"
+      - "5080:5000"
       - "8554:8554"
     volumes:
       - /volume1/docker/frigate/config:/config

@@ -1,0 +1,14 @@
+# Roadmap: next 10 steps
+
+Ordered by impact from the audit and research. Each is a decision unless noted.
+
+1. Merge the runbook branch `mac/offload-rel25-pr-smart-home-kit-011631` and fix its qbittorrent line (F17). Effort S.
+2. Pin image tags and decide on qBittorrent (F9, F3). S.
+3. Write the blackout scenario: UPS, NUT shutdown, VM autostart, then inverter, outage schedule, boiler rule (F4, research section 6 point 5). M.
+4. Harden the agent path: Tailscale ACLs, 2FA, token handling on Windows, rotation (F6, F7). M.
+5. Add alerts: backup failure, HA down, disk health (F11). M.
+6. Add the cheap-start tier to `shopping-list.md` and a matching setup track (F13). M.
+7. Frigate config example and folder steps; close the port question (F2, F12). M.
+8. Add CI: compose lint, link check, secret scan, dash check (F18). M.
+9. Run the 14-day demand test from the research (one page, one OLX ad, one chat post, 500 UAH prepayment; threshold 3 prepayments). Needs owner approval for public posts. M.
+10. Link README to the Web Lab page and research once imported (F19), and publish the repo only with the owner's approval. S.

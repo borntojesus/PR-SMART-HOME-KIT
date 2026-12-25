@@ -134,3 +134,11 @@ Reviewed the fix branch as a stranger. Facts in the setup edits match the audit;
 - Built: `docs/agent-safety.md` (idea "agent safety checklist", from the repo's own rules, no external facts), linked from `setup/05` and README.
 - Needs the owner: unchanged from above (F3, F9, F13, F19, UPS candidates, rotation choice); secret scan and a sample Frigate `config.yml` remain open because they need current upstream docs.
 - Unverified: `docker compose config` was not run (Docker absent); 8971 as Frigate's authenticated port is from upstream knowledge, not re-read.
+
+## Third pass 2026-12-25
+
+- Proved by running: merged pass2 cleanly; `scripts/check.sh` and shellcheck pass; `gitleaks` over 16 commits found no leaks; new `scripts/test-check.sh` shows check.sh fails on a broken link, dash, DSM port 5000, HA-token-like string, Tailscale key and missing placeholder note, and passes clean (7/7). Commit: see git log "test(scripts)".
+- Fixed: check.sh had no secret scan and no README placeholder check; both added.
+- Built: `scripts/test-check.sh` (also in CI), `docs/offline-check.md` (quarterly offline procedure, from repo architecture only), README link, roadmap item 11.
+- Still unproven: `docker compose config` (no Docker here), port 8971 as Frigate's authenticated port, real DSM and HA behaviour, the offline procedure itself on real hardware, the CI workflow on GitHub.
+- Needs the owner: F3, F9, F13, F19, UPS candidates, rotation choice, public repo decision; example Frigate `config.yml` needs upstream docs.

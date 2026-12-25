@@ -19,4 +19,7 @@ run ha-token "echo 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhYmNkZWZnaGl
 run tailscale-key "echo 'tskey-auth-abcdefghijk123456' >> README.md"
 run placeholder "sed -i.bak 's/AGENT_NAME/X/g' README.md && rm README.md.bak"
 run camera-password "echo 'path: rtsp://admin:hunter2@192.168.1.5:554/s' >> docker/frigate-config.example.yml"
+run acl-wildcard "sed -i.bak 's/tag:ha:8123/tag:ha:*/' docs/tailscale-acl.example.json && rm docs/tailscale-acl.example.json.bak"
+run acl-bad-json "echo '{' >> docs/tailscale-acl.example.json"
+run acl-no-deny-test "sed -i.bak 's/\"tag:nas:5001\", //' docs/tailscale-acl.example.json && rm docs/tailscale-acl.example.json.bak"
 exit $fail

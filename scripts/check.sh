@@ -26,6 +26,23 @@ fi
 if git grep -nE 'rtsp://[^<[:space:]/@]+:[^<[:space:]/@]+@' -- . ':!scripts/test-check.sh'; then
   echo "camera credentials committed"; status=1
 fi
+# Tailscale ACL example: valid JSON, agent never gets a wildcard or DSM ports, deny test present.
+python3 - <<'PY' || status=1
+import json, sys
+d = json.load(open("docs/tailscale-acl.example.json"))
+bad = []
+for r in d["acls"]:
+    if "tag:agent" in r["src"]:
+        for dst in r["dst"]:
+            port = dst.rsplit(":", 1)[1]
+            if port in ("*", "5000", "5001"):
+                bad.append(dst)
+deny = {x for t in d.get("tests", []) if t.get("src") == "tag:agent" for x in t.get("deny", [])}
+if bad:
+    print("tailscale ACL gives the agent too much:", bad); sys.exit(1)
+if not {"tag:nas:5001", "tag:nas:5000"} <= deny:
+    print("tailscale ACL lacks deny test for DSM ports"); sys.exit(1)
+PY
 [ -f docker/frigate-config.example.yml ] || { echo "docker/frigate-config.example.yml missing"; status=1; }
 # README must tell the reader to replace the agent name placeholder.
 grep -q 'AGENT_NAME' README.md || { echo "README lacks AGENT_NAME instruction"; status=1; }

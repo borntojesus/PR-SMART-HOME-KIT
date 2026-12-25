@@ -104,3 +104,23 @@ Scope: everything tracked in `main` at `f1b5315`. The repo has no application co
 - Upstream behaviour of Frigate, qBittorrent image and HA MCP Server against current docs (written from knowledge, marked as assumptions).
 - Current image versions, current prices, whether the GitHub repo is public.
 - Whether Web Lab has already imported `lab.yaml`, so the live URL is unknown. No live site requests were made.
+
+## Fixes 2026-12-25
+
+Fixed (commit ids filled below):
+- F2 (docs): setup/06 warns that port 5080 has no login, points to 8971; compose unchanged because the HA VM needs the port.
+- F4 (docs): UPS, graceful shutdown and restart-after-power-loss in setup/01, VM autostart in setup/03.
+- F6: token handling on Windows in setup/05.
+- F7: 2FA, device approval, key expiry, ACL in setup/02.
+- F11: DSM and HA alert steps in setup/03.
+- F12: Frigate folders and config.yml step in setup/06.
+- F16: CLAUDE.md marks the 10 minute restore as an estimate.
+- F18: `scripts/check.sh` (compose config, dash grep) and `.github/workflows/check.yml`. Compose check skipped locally, Docker Compose is not installed here.
+- F20: DSM hardening in setup/01.
+- F3 (docs only): setup/06 says qBittorrent is unrelated and to change its password.
+
+Already fixed before: F1, F5 (partly), F8, F10, F14, F15.
+
+Rejected: none, all findings checked against the files and are real.
+
+Needs the owner: F3 removal of qBittorrent, F9 pinned image versions, F13 strategy and "cheap start" tier, UPS candidates and prices in the shopping list (F4), F19 Web Lab URL, F17 (fix when the runbook branch is merged), F5 rotation schedule choice.

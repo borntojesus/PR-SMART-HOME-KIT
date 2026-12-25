@@ -1,0 +1,47 @@
+# Example Home Assistant package for blackouts. Put it in /config/packages/blackout.yaml
+# and enable packages in configuration.yaml:  homeassistant: { packages: !include_dir_named packages }
+# Entity names below are PLACEHOLDERS. The NUT integration creates its own names:
+# open Settings, Devices, your UPS and replace the ids. Not tested on a live system.
+# Replace notify.mobile_app_YOUR_PHONE with your phone service. No secrets belong here.
+automation:
+  - id: blackout_on_battery
+    alias: "Blackout: mains lost, running on UPS"
+    trigger:
+      - platform: state
+        entity_id: sensor.ups_status        # PLACEHOLDER, NUT status, "OL" online, "OB" on battery
+        to: "OB DISCHRG"
+        for: "00:00:30"                     # ignore flickers shorter than 30 s
+    action:
+      - service: notify.mobile_app_YOUR_PHONE
+        data:
+          title: "Світло зникло"
+          message: "NAS працює від ДБЖ. Заряд {{ states('sensor.ups_battery_charge') }}%."
+  - id: blackout_battery_low
+    alias: "Blackout: UPS battery below 30 percent"
+    trigger:
+      - platform: numeric_state
+        entity_id: sensor.ups_battery_charge   # PLACEHOLDER
+        below: 30
+    condition:
+      - condition: not
+        conditions:
+          - condition: state
+            entity_id: sensor.ups_status       # PLACEHOLDER
+            state: "OL"
+    action:
+      - service: notify.mobile_app_YOUR_PHONE
+        data:
+          title: "ДБЖ майже розряджений"
+          message: "Менше 30%. NAS вимкнеться коректно сам (налаштовано в DSM)."
+  - id: blackout_mains_back
+    alias: "Blackout: mains restored"
+    trigger:
+      - platform: state
+        entity_id: sensor.ups_status        # PLACEHOLDER
+        from: "OB DISCHRG"
+        to: "OL"
+    action:
+      - service: notify.mobile_app_YOUR_PHONE
+        data:
+          title: "Світло повернулось"
+          message: "ДБЖ знову на мережі."

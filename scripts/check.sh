@@ -83,6 +83,32 @@ for f in setup/05-hermes-and-mcp.md docs/agent-safety.md; do
   grep -q 'docs/token-rotation.md' "$f" || { echo "$f does not link docs/token-rotation.md"; status=1; }
 done
 grep -q 'раз на пів року' docs/token-rotation.md || { echo "docs/token-rotation.md lacks the rotation interval"; status=1; }
+# Docs must match compose: every published host port and container is in the runbook,
+# and every port the runbook or setup/06 names is published (8123 is the HA VM, not compose).
+python3 - <<'PY2' || status=1
+import glob, re, sys
+host_ports, names = set(), set()
+for f in sorted(glob.glob("docker/*.yml")):
+    for line in open(f, encoding="utf-8"):
+        m = re.match(r'\s*-\s*"?(\d+):\d+', line)
+        if m:
+            host_ports.add(m.group(1))
+        m = re.match(r'\s*container_name:\s*(\S+)', line)
+        if m:
+            names.add(m.group(1))
+runbook = open("docs/runbook.md", encoding="utf-8").read()
+bad = [f"runbook lacks host port {p}" for p in sorted(host_ports) if not re.search(rf"(?<!\d){p}(?!\d)", runbook)]
+bad += [f"runbook lacks container {n}" for n in sorted(names) if f"`{n}`" not in runbook]
+for f in ("docs/runbook.md", "setup/06-docker-apps.md"):
+    for i, line in enumerate(open(f, encoding="utf-8"), 1):
+        if not re.search(r"port|порт", line, re.I):
+            continue
+        for p in re.findall(r"(?<![\d./:-])(\d{4,5})(?![\d-])", line):
+            if p != "8123" and p not in host_ports:
+                bad.append(f"{f}:{i}: port {p} is not published in docker/*.yml")
+if bad:
+    print("docs and compose disagree:", *bad, sep="\n  "); sys.exit(1)
+PY2
 # README must tell the reader to replace the agent name placeholder.
 grep -q 'AGENT_NAME' README.md || { echo "README lacks AGENT_NAME instruction"; status=1; }
 exit $status

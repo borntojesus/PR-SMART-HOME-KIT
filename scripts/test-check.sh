@@ -31,4 +31,7 @@ run nut-exact-status "printf '  - trigger:\n      - platform: state\n        ent
 run ha-unknown-text "printf '        state: >\n          {%% if x %%}unknown{%% endif %%}\n' >> docker/ha-alerts.example.yaml"
 run rotation-drift "sed -i.bak 's/раз на пів року/раз на рік/' docs/agent-safety.md && rm docs/agent-safety.md.bak"
 run rotation-unlinked "sed -i.bak 's/, як у .docs\/token-rotation.md.//' setup/05-hermes-and-mcp.md && rm setup/05-hermes-and-mcp.md.bak"
+run runbook-port-stale "sed -i.bak 's/\"8080:8080\"/\"8090:8080\"/' docker/qbittorrent.yml && rm docker/qbittorrent.yml.bak"
+run runbook-port-unknown "echo '- Port 9999 is the extra UI.' >> docs/runbook.md"
+run runbook-container-missing "sed -i.bak 's/container_name: jellyfin/container_name: jellyfin2/' docker/jellyfin.yml && rm docker/jellyfin.yml.bak"
 exit $fail

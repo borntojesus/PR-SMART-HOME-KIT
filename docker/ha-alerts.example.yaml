@@ -1,0 +1,38 @@
+# Example Home Assistant package for alerts. Put it in /config/packages/alerts.yaml
+# (packages must be enabled, see docker/ha-blackout.example.yaml). Not tested on a live system.
+# Replace notify.mobile_app_YOUR_PHONE with your phone service. No secrets belong here.
+# HA keeps the last backup time in sensor.backup_last_successful_automatic_backup
+# (assumption: name and existence depend on the HA version, check in Developer tools, States).
+template:
+  - sensor:
+      - name: "Backup age hours"
+        unique_id: backup_age_hours
+        unit_of_measurement: "h"
+        state: >
+          {% set t = states('sensor.backup_last_successful_automatic_backup') %}
+          {% if t in ['unknown', 'unavailable', 'none', ''] %}unknown
+          {% else %}{{ ((now() - as_datetime(t)).total_seconds() / 3600) | round(1) }}{% endif %}
+automation:
+  - id: alert_backup_old
+    alias: "Alert: last backup older than 36 hours"
+    trigger:
+      - platform: numeric_state
+        entity_id: sensor.backup_age_hours
+        above: 36
+    action:
+      - service: notify.mobile_app_YOUR_PHONE
+        data:
+          title: "Бекап застарів"
+          message: "Останній успішний бекап HA був {{ states('sensor.backup_age_hours') }} год тому."
+  - id: alert_backup_unknown
+    alias: "Alert: backup time unknown for a day"
+    trigger:
+      - platform: state
+        entity_id: sensor.backup_age_hours
+        to: "unknown"
+        for: "24:00:00"
+    action:
+      - service: notify.mobile_app_YOUR_PHONE
+        data:
+          title: "Бекап: немає даних"
+          message: "Сенсор часу бекапу порожній добу. Перевір інтеграцію Backup."

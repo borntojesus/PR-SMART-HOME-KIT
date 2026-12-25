@@ -25,4 +25,6 @@ run acl-port-list "sed -i.bak 's/tag:nas:445/tag:nas:445,5001/' docs/tailscale-a
 run acl-src-wildcard "sed -i.bak 's/\"autogroup:member\"/\"*\"/' docs/tailscale-acl.example.json && rm docs/tailscale-acl.example.json.bak"
 run acl-bad-json "echo '{' >> docs/tailscale-acl.example.json"
 run acl-no-deny-test "sed -i.bak 's/\"tag:nas:5001\", //' docs/tailscale-acl.example.json && rm docs/tailscale-acl.example.json.bak"
+run ha-yaml-broken "printf 'a: [\n' >> docker/ha-blackout.example.yaml"
+run ha-real-notify "sed -i.bak 's/notify.mobile_app_YOUR_PHONE/notify.mobile_app_iphone_dima/' docker/ha-alerts.example.yaml && rm docker/ha-alerts.example.yaml.bak"
 exit $fail

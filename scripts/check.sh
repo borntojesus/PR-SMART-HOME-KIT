@@ -58,6 +58,17 @@ if not {"tag:nas:5001", "tag:nas:5000"} <= deny:
     print("tailscale ACL lacks deny test for DSM ports"); sys.exit(1)
 PY
 [ -f docker/frigate-config.example.yml ] || { echo "docker/frigate-config.example.yml missing"; status=1; }
+# HA example packages: valid YAML, phone service stays a placeholder, no real tokens.
+for f in docker/ha-*.example.yaml; do
+  [ -e "$f" ] || continue
+  if command -v ruby >/dev/null 2>&1; then
+    ruby -ryaml -e 'YAML.safe_load(File.read(ARGV[0]))' "$f" 2>/dev/null || { echo "invalid YAML: $f"; status=1; }
+  else
+    echo "ruby not found, YAML check skipped for $f"
+  fi
+  grep -q 'notify\.mobile_app_YOUR_PHONE' "$f" || { echo "$f lacks the notify placeholder"; status=1; }
+  if grep -nE 'notify\.mobile_app_[a-z0-9]' "$f"; then echo "$f has a real notify service"; status=1; fi
+done
 # README must tell the reader to replace the agent name placeholder.
 grep -q 'AGENT_NAME' README.md || { echo "README lacks AGENT_NAME instruction"; status=1; }
 exit $status

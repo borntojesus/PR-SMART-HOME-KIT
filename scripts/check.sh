@@ -30,12 +30,26 @@ fi
 python3 - <<'PY' || status=1
 import json, sys
 d = json.load(open("docs/tailscale-acl.example.json"))
+DSM = {5000, 5001}
+def ports(spec):
+    if spec == "*":
+        return None  # everything
+    out = set()
+    for part in spec.split(","):
+        lo, _, hi = part.partition("-")
+        out |= set(range(int(lo), int(hi or lo) + 1))
+    return out
 bad = []
 for r in d["acls"]:
-    if "tag:agent" in r["src"]:
+    # a wildcard source also covers the agent
+    if "tag:agent" in r["src"] or "*" in r["src"]:
         for dst in r["dst"]:
-            port = dst.rsplit(":", 1)[1]
-            if port in ("*", "5000", "5001"):
+            spec = dst.rsplit(":", 1)[1]
+            try:
+                p = ports(spec)
+            except ValueError:
+                bad.append(dst); continue
+            if p is None or p & DSM:
                 bad.append(dst)
 deny = {x for t in d.get("tests", []) if t.get("src") == "tag:agent" for x in t.get("deny", [])}
 if bad:

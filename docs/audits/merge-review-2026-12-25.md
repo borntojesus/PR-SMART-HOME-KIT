@@ -24,3 +24,12 @@ Safer setup steps (DSM, Tailscale ACL, HA autostart, agent token rules), a short
 
 ## After merge
 No deploy or migration. Watch the first CI run of `check` workflow. Owner decisions: none required.
+
+## Update: branch `mac/offload-feat7-pr-smart-home-kit-082949` (Tailscale ACL example)
+
+Verdict: MERGE: yes, after the hardening below (included in this branch). Merge order: this branch (feat7) after the pass3 and feat5 work it builds on (already in its history), then nothing else pending.
+
+- Real defect: the new ACL check in `scripts/check.sh` only compared the port string to `*`, `5000`, `5001`. A rule giving the agent `tag:nas:400-5001` or `tag:nas:445,5001`, or a rule with source `*`, passed CI. Fixed: ports are parsed into sets (lists and ranges), any overlap with 5000/5001 or a wildcard fails, a wildcard source counts as the agent, unparsable ports fail.
+- Tests: `scripts/test-check.sh` gained `acl-port-range`, `acl-port-list`, `acl-src-wildcard`. All 14 cases pass (clean plus 13 planted defects).
+- Ran: `scripts/check.sh` exit 0, `scripts/test-check.sh` all ok. No build exists in this repo.
+- Not verified: `docker compose config` (no Docker here, CI will); the ACL file was not loaded into a real Tailscale tailnet, so the `tests` block and the `tag:ha` node layout are unconfirmed; the `autogroup:member` rule gives the owner wide access by design.

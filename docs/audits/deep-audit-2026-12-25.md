@@ -107,7 +107,7 @@ Scope: everything tracked in `main` at `f1b5315`. The repo has no application co
 
 ## Fixes 2026-12-25
 
-Fixed (commit ids filled below):
+Fixed (commit 570b27a):
 - F2 (docs): setup/06 warns that port 5080 has no login, points to 8971; compose unchanged because the HA VM needs the port.
 - F4 (docs): UPS, graceful shutdown and restart-after-power-loss in setup/01, VM autostart in setup/03.
 - F6: token handling on Windows in setup/05.

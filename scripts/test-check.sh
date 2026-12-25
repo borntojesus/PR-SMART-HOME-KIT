@@ -29,4 +29,6 @@ run ha-yaml-broken "printf 'a: [\n' >> docker/ha-blackout.example.yaml"
 run ha-real-notify "sed -i.bak 's/notify.mobile_app_YOUR_PHONE/notify.mobile_app_iphone_dima/' docker/ha-alerts.example.yaml && rm docker/ha-alerts.example.yaml.bak"
 run nut-exact-status "printf '  - trigger:\n      - platform: state\n        entity_id: sensor.ups_status\n        to: \"OL\"\n' >> docker/ha-blackout.example.yaml"
 run ha-unknown-text "printf '        state: >\n          {%% if x %%}unknown{%% endif %%}\n' >> docker/ha-alerts.example.yaml"
+run rotation-drift "sed -i.bak 's/раз на пів року/раз на рік/' docs/agent-safety.md && rm docs/agent-safety.md.bak"
+run rotation-unlinked "sed -i.bak 's/, як у .docs\/token-rotation.md.//' setup/05-hermes-and-mcp.md && rm setup/05-hermes-and-mcp.md.bak"
 exit $fail

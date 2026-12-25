@@ -77,6 +77,12 @@ fi
 if git grep -nE '%\}[[:space:]]*unknown' -- 'docker/ha-*.example.yaml'; then
   echo "template renders text unknown, use availability instead"; status=1
 fi
+# Agent token rotation: same interval everywhere, and both places link the procedure.
+for f in setup/05-hermes-and-mcp.md docs/agent-safety.md; do
+  grep -qE 'Токен мін[а-яі]+ раз на пів року' "$f" || { echo "$f: token rotation interval missing or differs from 'раз на пів року'"; status=1; }
+  grep -q 'docs/token-rotation.md' "$f" || { echo "$f does not link docs/token-rotation.md"; status=1; }
+done
+grep -q 'раз на пів року' docs/token-rotation.md || { echo "docs/token-rotation.md lacks the rotation interval"; status=1; }
 # README must tell the reader to replace the agent name placeholder.
 grep -q 'AGENT_NAME' README.md || { echo "README lacks AGENT_NAME instruction"; status=1; }
 exit $status

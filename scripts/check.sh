@@ -22,6 +22,11 @@ if git grep -nE '"?(5000|5001):' -- 'docker/*.yml'; then echo "host port clashes
 if git grep -nE 'eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}|tskey-[A-Za-z0-9-]{10,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY' -- . ':!scripts/test-check.sh'; then
   echo "possible secret committed"; status=1
 fi
+# RTSP URLs in tracked files must use <PLACEHOLDER> credentials, never real ones.
+if git grep -nE 'rtsp://[^<[:space:]/@]+:[^<[:space:]/@]+@' -- . ':!scripts/test-check.sh'; then
+  echo "camera credentials committed"; status=1
+fi
+[ -f docker/frigate-config.example.yml ] || { echo "docker/frigate-config.example.yml missing"; status=1; }
 # README must tell the reader to replace the agent name placeholder.
 grep -q 'AGENT_NAME' README.md || { echo "README lacks AGENT_NAME instruction"; status=1; }
 exit $status

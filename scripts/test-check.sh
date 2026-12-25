@@ -18,4 +18,5 @@ run dsm-port "printf 'services:\n  a:\n    ports:\n      - \"5000:80\"\n' >> doc
 run ha-token "echo 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhYmNkZWZnaGlqa2xtbm9w.abcdefghij' >> setup/05-hermes-and-mcp.md"
 run tailscale-key "echo 'tskey-auth-abcdefghijk123456' >> README.md"
 run placeholder "sed -i.bak 's/AGENT_NAME/X/g' README.md && rm README.md.bak"
+run camera-password "echo 'path: rtsp://admin:hunter2@192.168.1.5:554/s' >> docker/frigate-config.example.yml"
 exit $fail

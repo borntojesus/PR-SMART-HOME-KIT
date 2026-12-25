@@ -1,0 +1,31 @@
+# Example Frigate config.yml for 2-3 cameras. Copy to /volume1/docker/frigate/config/config.yml.
+# Replace every <PLACEHOLDER>. Never commit real camera passwords.
+# Check the keys against the Frigate docs for the version you run (docs.frigate.video):
+# option names changed between 0.13, 0.14 and 0.15.
+
+mqtt:
+  enabled: false # no MQTT broker in this kit; enable only if you add one
+
+detectors:
+  cpu1:
+    type: cpu # works without extra hardware, but loads the NAS CPU; 3 cameras is the limit in the kit
+
+cameras:
+  front_door:
+    ffmpeg:
+      inputs:
+        - path: rtsp://<CAMERA_USER>:<CAMERA_PASSWORD>@<CAMERA_IP>:554/<STREAM_PATH>
+          roles:
+            - detect
+            - record
+    detect:
+      width: 1280 # must match the stream resolution of this camera
+      height: 720
+      fps: 5
+  # Copy the block above for a second and third camera with their own name and address.
+
+record:
+  enabled: true
+  retain:
+    days: 7
+    mode: motion # keep only segments with motion; keeps the mirror from filling up

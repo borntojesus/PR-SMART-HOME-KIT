@@ -8,7 +8,7 @@ Ordered by impact from the audit and research. Each is a decision unless noted.
 4. Harden the agent path: Tailscale ACLs, 2FA, token handling on Windows, rotation (F6, F7). M.
 5. Add alerts: backup failure, HA down, disk health (F11). M.
 6. Add the cheap-start tier to `shopping-list.md` and a matching setup track (F13). M.
-7. Frigate config example and folder steps; close the port question (F2, F12). M.
-8. Add CI: compose lint, link check, secret scan, dash check (F18). M.
+7. Frigate config example and folder steps; close the port question (F2, F12). M. Built: folder steps and authenticated port 8971 published; example `config.yml` still open.
+8. Add CI: compose lint, link check, secret scan, dash check (F18). M. Built: compose, dash, relative link and DSM port checks in `scripts/check.sh`; secret scan still open.
 9. Run the 14-day demand test from the research (one page, one OLX ad, one chat post, 500 UAH prepayment; threshold 3 prepayments). Needs owner approval for public posts. M.
 10. Link README to the Web Lab page and research once imported (F19), and publish the repo only with the owner's approval. S.

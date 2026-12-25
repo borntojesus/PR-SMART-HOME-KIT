@@ -11,4 +11,11 @@ fi
 if git grep -nE '—|–' -- '*.md' ':!docs/audits' ':!docs/research'; then
   echo "dash punctuation found"; status=1
 fi
+# Relative markdown links must point to existing files.
+while IFS= read -r hit; do
+  f=${hit%%:*}; link=${hit#*:}; link=${link%%#*}
+  [ -e "$(dirname "$f")/$link" ] || { echo "broken link in $f: $link"; status=1; }
+done < <(git grep -noE '\]\([^)h#][^)]*\)' -- '*.md' ':!docs/research' | sed -E 's/^([^:]+):[0-9]+:\]\((.*)\)$/\1:\2/')
+# DSM owns 5000/5001: no compose may publish them on the host.
+if git grep -nE '"?(5000|5001):' -- 'docker/*.yml'; then echo "host port clashes with DSM"; status=1; fi
 exit $status

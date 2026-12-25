@@ -124,3 +124,13 @@ Already fixed before: F1, F5 (partly), F8, F10, F14, F15.
 Rejected: none, all findings checked against the files and are real.
 
 Needs the owner: F3 removal of qBittorrent, F9 pinned image versions, F13 strategy and "cheap start" tier, UPS candidates and prices in the shopping list (F4), F19 Web Lab URL, F17 (fix when the runbook branch is merged), F5 rotation schedule choice.
+
+## Second pass 2026-12-25
+
+Reviewed the fix branch as a stranger. Facts in the setup edits match the audit; no change reverted.
+
+- Corrected: F2 fix told the owner to use port 8971 but compose did not publish it; `docker/frigate.yml` now maps `8971:8971` and `setup/06` says so. The audit line "compose unchanged" is superseded by this. Also, `scripts/check.sh` silently skipped everything when Docker is absent, so it proved little locally; it now also checks relative markdown links and that no compose publishes host ports 5000 or 5001 (DSM). Verified a planted broken link fails the script.
+- Finished: roadmap items 7 and 8 partly (see roadmap); README links the new doc.
+- Built: `docs/agent-safety.md` (idea "agent safety checklist", from the repo's own rules, no external facts), linked from `setup/05` and README.
+- Needs the owner: unchanged from above (F3, F9, F13, F19, UPS candidates, rotation choice); secret scan and a sample Frigate `config.yml` remain open because they need current upstream docs.
+- Unverified: `docker compose config` was not run (Docker absent); 8971 as Frigate's authenticated port is from upstream knowledge, not re-read.

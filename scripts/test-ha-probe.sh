@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Tests scripts/ha-probe.sh against a local stub server: alert after N failures,
+# no duplicate alerts, one recovery message, usage errors.
+set -uo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+stub_pid=
+# shellcheck disable=SC2329 # called by the trap
+cleanup() { [ -n "$stub_pid" ] && kill "$stub_pid" 2>/dev/null; wait 2>/dev/null; rm -rf "$tmp"; }
+trap cleanup EXIT
+fail=0
+
+# Stub HA: answers with the code written in $tmp/code (200 or 500).
+cat > "$tmp/stub.py" <<'PY'
+import http.server, sys, pathlib
+code_file = pathlib.Path(sys.argv[1])
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(int(code_file.read_text().strip()))
+        self.end_headers()
+    def log_message(self, *a):
+        pass
+s = http.server.HTTPServer(("127.0.0.1", 0), H)
+pathlib.Path(sys.argv[2]).write_text(str(s.server_port))
+s.serve_forever()
+PY
+echo 200 > "$tmp/code"
+python3 -I "$tmp/stub.py" "$tmp/code" "$tmp/port" & stub_pid=$!
+for _ in $(seq 50); do [ -s "$tmp/port" ] && break; sleep 0.1; done
+port=$(cat "$tmp/port")
+
+# Notifier records every message on its own line.
+# shellcheck disable=SC2016 # $1 belongs to the generated script
+printf '#!/bin/sh\necho "$1" >> "%s/sent"\n' "$tmp" > "$tmp/notify"; chmod +x "$tmp/notify"
+touch "$tmp/sent"
+
+probe() { # url -> exit code of the probe
+  HA_URL=$1 FAILS_BEFORE_ALERT=3 PROBE_STATE="$tmp/state" NOTIFY_CMD="$tmp/notify" PROBE_TIMEOUT=2 \
+    "$root/scripts/ha-probe.sh"
+}
+expect() { # name, want, got
+  if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1 (want $2, got $3)"; fail=1; fi
+}
+sent() { wc -l < "$tmp/sent" | tr -d ' '; }
+up="http://127.0.0.1:$port"
+
+probe "$up"; expect "up exits 0" 0 $?
+expect "up sends nothing" 0 "$(sent)"
+
+echo 500 > "$tmp/code"
+probe "$up"; expect "500 exits 1" 1 $?
+probe "$up" >/dev/null
+expect "two failures send nothing" 0 "$(sent)"
+probe "$up"
+expect "third failure sends one alert" 1 "$(sent)"
+grep -q 'не відповідає 3' "$tmp/sent"; expect "alert names the count" 0 $?
+probe "$up"; probe "$up"
+expect "no duplicate alerts" 1 "$(sent)"
+
+echo 200 > "$tmp/code"
+probe "$up"; expect "recovery exits 0" 0 $?
+expect "recovery sends one message" 2 "$(sent)"
+grep -q 'знову відповідає' "$tmp/sent"; expect "recovery text" 0 $?
+probe "$up"
+expect "no second recovery message" 2 "$(sent)"
+
+# Closed port: nothing listens there once the stub is stopped.
+kill "$stub_pid"; wait "$stub_pid" 2>/dev/null; stub_pid=
+rm -f "$tmp/state"
+probe "$up"; probe "$up"; probe "$up"
+expect "connection refused counts as down" 3 "$(sent)"
+
+# Recovery after a short blip (no alert sent) stays silent.
+rm -f "$tmp/state"; : > "$tmp/sent"
+echo "1 0" > "$tmp/state"
+python3 -I "$tmp/stub.py" "$tmp/code" "$tmp/port2" & stub_pid=$!
+for _ in $(seq 50); do [ -s "$tmp/port2" ] && break; sleep 0.1; done
+probe "http://127.0.0.1:$(cat "$tmp/port2")"
+expect "blip recovery sends nothing" 0 "$(sent)"
+
+# Corrupt state is treated as a fresh start.
+echo "garbage x" > "$tmp/state"
+probe "http://127.0.0.1:$(cat "$tmp/port2")"; expect "corrupt state recovers" 0 $?
+expect "corrupt state rewritten" "0 0" "$(cat "$tmp/state")"
+
+# Usage errors.
+HA_URL='' "$root/scripts/ha-probe.sh" 2>/dev/null; expect "missing HA_URL is a usage error" 2 $?
+HA_URL=x FAILS_BEFORE_ALERT=0 "$root/scripts/ha-probe.sh" 2>/dev/null; expect "zero threshold is a usage error" 2 $?
+HA_URL=x FAILS_BEFORE_ALERT=abc "$root/scripts/ha-probe.sh" 2>/dev/null; expect "text threshold is a usage error" 2 $?
+
+exit $fail

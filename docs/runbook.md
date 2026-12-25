@@ -17,7 +17,7 @@ A documentation kit (no application code; `scripts/check.sh` and CI check the do
 
 ## Health check
 1. `tailscale status` from the agent host: NAS and HA VM visible by name (`setup/02-tailscale.md` step 3).
-2. HA UI answers on port 8123 (LAN or Tailscale).
+2. HA UI answers on port 8123 (LAN or Tailscale). From outside the home `scripts/ha-probe.sh` checks this every 5 minutes and alerts after 3 failures (`docs/alerts.md`).
 3. Last nightly HA backup exists in the NAS backup folder; Hyper Backup task succeeded.
 4. `docker ps` on NAS shows `frigate`, `jellyfin`, `qbittorrent` up (restart policy `unless-stopped`).
 
@@ -43,4 +43,4 @@ A documentation kit (no application code; `scripts/check.sh` and CI check the do
 - Tailscale/Hetzner agent host: see other fleet docs (not linked from this repo; unknown).
 
 ## Test status
-`scripts/test-check.sh` proves each check in `scripts/check.sh` fails on a planted defect.
+`scripts/test-check.sh` proves each check in `scripts/check.sh` fails on a planted defect. `scripts/test-ha-probe.sh` tests the HA down probe against a local stub server.

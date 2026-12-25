@@ -19,7 +19,7 @@ done < <(git grep -noE '\]\([^)h#][^)]*\)' -- '*.md' ':!docs/research' | sed -E 
 # DSM owns 5000/5001: no compose may publish them on the host.
 if git grep -nE '"?(5000|5001):' -- 'docker/*.yml'; then echo "host port clashes with DSM"; status=1; fi
 # No secrets in tracked files: JWT-like HA tokens, Tailscale keys, GitHub tokens, private keys.
-if git grep -nE 'eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}|tskey-[A-Za-z0-9-]{10,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY'; then
+if git grep -nE 'eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}|tskey-[A-Za-z0-9-]{10,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY' -- . ':!scripts/test-check.sh'; then
   echo "possible secret committed"; status=1
 fi
 # README must tell the reader to replace the agent name placeholder.

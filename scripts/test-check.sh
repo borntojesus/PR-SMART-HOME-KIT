@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Proves scripts/check.sh fails on each planted defect and passes on a clean copy.
+set -uo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+fail=0
+run() { # name, setup-command
+  rm -rf "$tmp/r"; mkdir "$tmp/r"
+  git -C "$root" ls-files -z | tar -C "$root" --null -T - -cf - | tar -C "$tmp/r" -xf -
+  (cd "$tmp/r" && git init -q && eval "$2" && git add -A && ./scripts/check.sh >"$tmp/out" 2>&1); rc=$?
+  if [ "$1" = clean ]; then want=0; else want=1; fi
+  if [ "$rc" -eq "$want" ]; then echo "ok   $1"; else echo "FAIL $1 (rc=$rc)"; cat "$tmp/out"; fail=1; fi
+}
+run clean true
+run broken-link "echo '[x](nope.md)' >> README.md"
+run dash "printf 'a \xe2\x80\x94 b\n' >> README.md"
+run dsm-port "printf 'services:\n  a:\n    ports:\n      - \"5000:80\"\n' >> docker/jellyfin.yml"
+run ha-token "echo 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhYmNkZWZnaGlqa2xtbm9w.abcdefghij' >> setup/05-hermes-and-mcp.md"
+run tailscale-key "echo 'tskey-auth-abcdefghijk123456' >> README.md"
+run placeholder "sed -i.bak 's/AGENT_NAME/X/g' README.md && rm README.md.bak"
+exit $fail

@@ -3,13 +3,15 @@
 # Entity names below are PLACEHOLDERS. The NUT integration creates its own names:
 # open Settings, Devices, your UPS and replace the ids. Not tested on a live system.
 # Replace notify.mobile_app_YOUR_PHONE with your phone service. No secrets belong here.
+# sensor.ups_status must be the RAW NUT status ("Status data" sensor), a list of flags such
+# as "OL", "OL CHRG", "OB DISCHRG", "OB DISCHRG LB". Never compare it to one exact string:
+# after mains returns it is usually "OL CHRG", on low battery "OB DISCHRG LB". Test flags.
 automation:
   - id: blackout_on_battery
     alias: "Blackout: mains lost, running on UPS"
     trigger:
-      - platform: state
-        entity_id: sensor.ups_status        # PLACEHOLDER, NUT status, "OL" online, "OB" on battery
-        to: "OB DISCHRG"
+      - platform: template                # sensor.ups_status is a PLACEHOLDER
+        value_template: "{{ 'OB' in states('sensor.ups_status').split() }}"
         for: "00:00:30"                     # ignore flickers shorter than 30 s
     action:
       - service: notify.mobile_app_YOUR_PHONE
@@ -23,11 +25,8 @@ automation:
         entity_id: sensor.ups_battery_charge   # PLACEHOLDER
         below: 30
     condition:
-      - condition: not
-        conditions:
-          - condition: state
-            entity_id: sensor.ups_status       # PLACEHOLDER
-            state: "OL"
+      - condition: template               # still on battery
+        value_template: "{{ 'OB' in states('sensor.ups_status').split() }}"
     action:
       - service: notify.mobile_app_YOUR_PHONE
         data:
@@ -36,10 +35,11 @@ automation:
   - id: blackout_mains_back
     alias: "Blackout: mains restored"
     trigger:
-      - platform: state
-        entity_id: sensor.ups_status        # PLACEHOLDER
-        from: "OB DISCHRG"
-        to: "OL"
+      - platform: template                # back on mains, charging or not
+        value_template: "{{ 'OL' in states('sensor.ups_status').split() }}"
+    condition:
+      - condition: template               # only after a real outage, not after an HA restart
+        value_template: "{{ trigger.from_state is not none and 'OB' in trigger.from_state.state.split() }}"
     action:
       - service: notify.mobile_app_YOUR_PHONE
         data:

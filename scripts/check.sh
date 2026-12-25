@@ -69,6 +69,14 @@ for f in docker/ha-*.example.yaml; do
   grep -q 'notify\.mobile_app_YOUR_PHONE' "$f" || { echo "$f lacks the notify placeholder"; status=1; }
   if grep -nE 'notify\.mobile_app_[a-z0-9]' "$f"; then echo "$f has a real notify service"; status=1; fi
 done
+# NUT status is a list of flags ("OL CHRG", "OB DISCHRG LB"): exact state matches never fire.
+if git grep -nE '^[[:space:]]*(to|from|state): *"?(OL|OB)' -- 'docker/ha-*.example.yaml'; then
+  echo "exact NUT status match, test flags with a template instead"; status=1
+fi
+# A template sensor with a unit must not render the text "unknown": HA rejects non-numeric states.
+if git grep -nE '%\}[[:space:]]*unknown' -- 'docker/ha-*.example.yaml'; then
+  echo "template renders text unknown, use availability instead"; status=1
+fi
 # README must tell the reader to replace the agent name placeholder.
 grep -q 'AGENT_NAME' README.md || { echo "README lacks AGENT_NAME instruction"; status=1; }
 exit $status

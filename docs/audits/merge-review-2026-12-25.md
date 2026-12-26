@@ -121,3 +121,21 @@ Author claims checked: missing curl exits 2 and sends nothing (true); unwritable
 Ran: `scripts/check.sh` exit 0; `scripts/test-check.sh` 45 of 45 ok; `scripts/test-ha-probe.sh` 34 of 34 ok; shellcheck clean. No type check, lint config or build exists in this repo.
 
 Not verified: the blackout package in a live Home Assistant (template trigger timing at startup, NUT sensor names, `input_boolean` restore); a failed outage notification still leaves the helper on, so a restore message can arrive without a delivered outage message; exit 2 of the probe reaches the owner only if cron mail is set up on the agent host (owner step); `docker compose config` (no Docker on this Mac, CI runs it).
+
+## Update: independent review of `mac/offload-r14-pr-smart-home-kit-124519` (first launch routes)
+
+Verdict: MERGE: yes, with the fixes in `mac/offload-vr14-pr-smart-home-kit-125012` (merge that branch, it contains r14, vr13 and everything before it). `git merge-tree` with current `origin/main` is clean.
+
+Merge order: vr14 into `main`, nothing else. It supersedes r14 and vr13; do not merge them separately.
+
+Real defects found and fixed:
+- The resume path undid the new route. `prompts/00-start.md` sends a chat to `prompts/continue.md` whenever `progress.md` exists, but `continue.md` knew only setup steps and resumed from "the first undone item", which for a newcomer who only went shopping is `setup/01-nas.md` item 1, «Встав диски», with no NAS at home. The start prompt also never said to record the shopping pass in `progress.md`. Fixed: the start prompt writes a `shopping-list.md` line; `continue.md` asks first whether NAS and disks are on hand when only shopping lines exist.
+- A NAS without disks went to `setup/01-nas.md` (the answer options were "нічого" and "є NAS"), while `CLAUDE.md` says to start there only when NAS and disks are there. Fixed: "Є NAS з дисками" goes to setup, NAS without disks goes to the shopping list, in both files.
+- "The agent name is asked at step 05" lived only in the start prompt. A chat resumed with `continue.md` never sees it, and `prompts/05.md` did not ask. Fixed: `prompts/05.md` asks for the name if it is not known, `CLAUDE.md` says the same.
+- Tests: `check.sh` gained three checks; `test-check.sh` gained `continue-no-shopping-resume`, `start-nas-without-disks`, `step05-no-agent-name`, all failing on planted defects; `start-no-shopping-route` now replaces every occurrence (the file names the list twice now).
+
+Author claims checked: resume from `progress.md` in the start prompt (true), one question with three options (true), no purchase without «так» (true), README «Перші 5 хвилин» (true), five new drift tests in `test-check.sh` that fail on planted defects (true).
+
+Ran: `scripts/check.sh` exit 0; `scripts/test-check.sh` 53 of 53 ok; `scripts/test-ha-probe.sh` 34 of 34 ok; shellcheck clean. No type check, lint config or build exists in this repo.
+
+Not verified: the first launch in a real Claude Desktop chat with a newcomer (the checks are text drift checks, they do not prove how Claude behaves); `docker compose config` (no Docker on this Mac, CI runs it).

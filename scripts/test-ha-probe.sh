@@ -116,7 +116,28 @@ for _ in 1 2 3 4; do
 done
 expect "unwritable state is an error exit" 2 "$rc"
 grep -q 'cannot write state' "$tmp/err"; expect "unwritable state is reported" 0 $?
+chmod 555 "$tmp/ro"
+
+# A read-only state file that says an alert was sent must not send the recovery message
+# on every run: the probe has to stop before it notifies anybody.
+live="http://127.0.0.1:$(cat "$tmp/port2")"; echo "0 1" > "$tmp/rostate"; chmod 444 "$tmp/rostate"; : > "$tmp/sent"
+for _ in 1 2 3; do
+  HA_URL=$live PROBE_STATE="$tmp/rostate" NOTIFY_CMD="$tmp/notify" PROBE_TIMEOUT=2 \
+    "$root/scripts/ha-probe.sh" 2>"$tmp/err"; rc=$?
+done
+expect "read-only state is an error exit" 2 "$rc"
+expect "read-only state sends no repeated recovery" 0 "$(sent)"
+grep -q 'Permission denied' "$tmp/err"; expect "no raw shell error" 1 $?
+chmod 644 "$tmp/rostate"
+
+# Threshold 1 with an unwritable state must not send a down alert on every run either.
+: > "$tmp/sent"
+for _ in 1 2 3; do
+  HA_URL=$dead FAILS_BEFORE_ALERT=1 PROBE_STATE="$tmp/ro/state" NOTIFY_CMD="$tmp/notify" PROBE_TIMEOUT=2 \
+    "$root/scripts/ha-probe.sh" 2>/dev/null
+done
 chmod 755 "$tmp/ro"
+expect "unwritable state with threshold 1 sends no alert spam" 0 "$(sent)"
 
 # Without curl the probe cannot tell anything about HA: no false "HA is down" alert.
 mkdir -p "$tmp/bin"; for t in bash dirname mkdir; do ln -sf "$(command -v $t)" "$tmp/bin/$t"; done

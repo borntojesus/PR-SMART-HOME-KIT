@@ -37,9 +37,12 @@ notify() {
   fi
 }
 
-# Without a writable state every run starts from 0 and the alert never fires: fail loudly.
-save() { echo "$1" > "$state" 2>/dev/null || { echo "ha-probe: cannot write state file $state" >&2; exit 2; }; }
+# Without a writable state every run starts from 0 and the alert never fires, or a sent
+# message is repeated on every run: fail loudly, and before anything is sent.
+unwritable() { echo "ha-probe: cannot write state file $state; HA was not checked" >&2; exit 2; }
+save() { { echo "$1" > "$state"; } 2>/dev/null || unwritable; }
 mkdir -p "$(dirname "$state")" 2>/dev/null
+{ : >> "$state"; } 2>/dev/null || unwritable # appends nothing, only proves the file is writable
 fails=0; alerted=0
 # State file holds two numbers: failed checks in a row, and 1 if a down alert was sent.
 if [ -f "$state" ]; then read -r fails alerted < "$state" || true; fi

@@ -115,23 +115,27 @@ for f in setup/[0-9][0-9]-*.md; do
   n=$(basename "$f"); n=${n%%-*}
   p=prompts/$n.md
   [ -f "$p" ] || { echo "$f has no prompt $p"; status=1; continue; }
-  grep -q "$f" "$p" || { echo "$p does not name $f"; status=1; }
+  grep -qF "$f" "$p" || { echo "$p does not name $f"; status=1; }
 done
 for p in prompts/*.md; do
-  for ref in $(grep -oE 'setup/[A-Za-z0-9._-]+\.md' "$p"); do
+  while read -r ref; do
     [ -f "$ref" ] || { echo "$p names missing $ref"; status=1; }
-  done
+  done < <(grep -oE 'setup/[A-Za-z0-9._-]+\.md' "$p")
 done
-first=$(ls setup/[0-9][0-9]-*.md | head -n1)
-grep -q "$first" prompts/00-start.md || { echo "prompts/00-start.md does not start at $first"; status=1; }
-grep -q "$first" CLAUDE.md || { echo "CLAUDE.md does not start at $first"; status=1; }
+steps=(setup/[0-9][0-9]-*.md)
+first=${steps[0]}
+grep -qF "$first" prompts/00-start.md || { echo "prompts/00-start.md does not start at $first"; status=1; }
+grep -qF "$first" CLAUDE.md || { echo "CLAUDE.md does not start at $first"; status=1; }
 # README states the step range ("кроки 01-NN"): it must match the last setup file.
-last=$(basename "$(ls setup/[0-9][0-9]-*.md | tail -n1)"); last=${last%%-*}
+last=$(basename "${steps[${#steps[@]}-1]}"); last=${last%%-*}
 grep -q "кроки 01-$last" README.md || { echo "README step range does not end at $last"; status=1; }
 # Each setup step ends with a check and a failure path, and every step prompt asks for the check.
 for f in setup/[0-9][0-9]-*.md; do
   grep -q '^Перевірка: ' "$f" || { echo "$f lacks a 'Перевірка:' line"; status=1; }
   grep -q '^Якщо не вийшло: ' "$f" || { echo "$f lacks an 'Якщо не вийшло:' line"; status=1; }
+  # They must be the last two paragraphs: a step appended below the check would be skipped by it.
+  tail2=$(grep -v '^[[:space:]]*$' "$f" | tail -n2 | sed -e 's/^Перевірка: .*/Перевірка: /' -e 's/^Якщо не вийшло: .*/Якщо не вийшло: /' | tr '\n' '|')
+  case "$tail2" in "Перевірка: |Якщо не вийшло: |") ;; *) echo "$f must end with 'Перевірка:' then 'Якщо не вийшло:'"; status=1;; esac
   n=$(basename "$f"); n=${n%%-*}
   grep -q 'Перевірку' "prompts/$n.md" 2>/dev/null || { echo "prompts/$n.md does not ask for the check"; status=1; }
 done
@@ -139,6 +143,10 @@ done
 grep -q 'progress.md' prompts/continue.md 2>/dev/null || { echo "prompts/continue.md missing or does not read progress.md"; status=1; }
 grep -q 'progress.md' prompts/00-start.md || { echo "prompts/00-start.md does not write progress.md"; status=1; }
 grep -q 'progress.md' CLAUDE.md || { echo "CLAUDE.md does not mention progress.md"; status=1; }
+# A file counts as done only when its check passed, so a resumed chat never skips a check.
+for f in CLAUDE.md prompts/00-start.md prompts/continue.md; do
+  grep -q 'перевірка пройдена' "$f" 2>/dev/null || { echo "$f does not record or require 'перевірка пройдена' in progress.md"; status=1; }
+done
 grep -qx 'progress.md' .gitignore || { echo ".gitignore does not ignore progress.md"; status=1; }
 # README must tell the reader to replace the agent name placeholder.
 grep -q 'AGENT_NAME' README.md || { echo "README lacks AGENT_NAME instruction"; status=1; }

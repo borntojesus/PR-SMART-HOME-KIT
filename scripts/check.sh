@@ -109,6 +109,25 @@ for f in ("docs/runbook.md", "setup/06-docker-apps.md"):
 if bad:
     print("docs and compose disagree:", *bad, sep="\n  "); sys.exit(1)
 PY2
+# Main flow: every setup step has a prompt naming exactly that file, and every prompt
+# points to a step that exists (prompt references are plain text, the link check misses them).
+for f in setup/[0-9][0-9]-*.md; do
+  n=$(basename "$f"); n=${n%%-*}
+  p=prompts/$n.md
+  [ -f "$p" ] || { echo "$f has no prompt $p"; status=1; continue; }
+  grep -q "$f" "$p" || { echo "$p does not name $f"; status=1; }
+done
+for p in prompts/*.md; do
+  for ref in $(grep -oE 'setup/[A-Za-z0-9._-]+\.md' "$p"); do
+    [ -f "$ref" ] || { echo "$p names missing $ref"; status=1; }
+  done
+done
+first=$(ls setup/[0-9][0-9]-*.md | head -n1)
+grep -q "$first" prompts/00-start.md || { echo "prompts/00-start.md does not start at $first"; status=1; }
+grep -q "$first" CLAUDE.md || { echo "CLAUDE.md does not start at $first"; status=1; }
+# README states the step range ("кроки 01-NN"): it must match the last setup file.
+last=$(basename "$(ls setup/[0-9][0-9]-*.md | tail -n1)"); last=${last%%-*}
+grep -q "кроки 01-$last" README.md || { echo "README step range does not end at $last"; status=1; }
 # README must tell the reader to replace the agent name placeholder.
 grep -q 'AGENT_NAME' README.md || { echo "README lacks AGENT_NAME instruction"; status=1; }
 exit $status

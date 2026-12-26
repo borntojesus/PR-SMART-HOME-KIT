@@ -39,6 +39,11 @@ run runbook-port-ip-bound "sed -i.bak 's/      - \"8080:8080\"/&\\
 run runbook-port-unknown-uk "echo '- Порту 9999 немає в compose.' >> docs/runbook.md"
 run runbook-port-ipv6-bound "sed -i.bak 's/      - \"8080:8080\"/&\\
       - \"[::1]:9443:443\"/' docker/qbittorrent.yml && rm docker/qbittorrent.yml.bak"
+run setup-step-no-prompt "mv prompts/07.md prompts/old-07.md"
+run prompt-names-wrong-step "sed -i.bak 's/setup\/03-home-assistant.md/setup\/03-ha.md/' prompts/03.md && rm prompts/03.md.bak"
+run setup-renamed "mv setup/06-docker-apps.md setup/06-apps.md"
+run start-prompt-drift "sed -i.bak 's/setup\/01-nas.md/setup\/02-tailscale.md/' prompts/00-start.md && rm prompts/00-start.md.bak"
+run readme-step-range "touch setup/08-extra.md && echo 'setup/08-extra.md' > prompts/08.md"
 # Words like "imported" are not port mentions: a year next to them must not fail the check.
 pass() { # name, setup-command: check.sh must still pass
   rm -rf "$tmp/r"; mkdir "$tmp/r"

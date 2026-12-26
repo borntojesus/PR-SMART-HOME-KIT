@@ -43,4 +43,4 @@ A documentation kit (no application code; `scripts/check.sh` and CI check the do
 - Tailscale/Hetzner agent host: see other fleet docs (not linked from this repo; unknown).
 
 ## Test status
-`scripts/check.sh` also fails if the ports and containers here stop matching `docker/*.yml`. `scripts/test-check.sh` proves each check in `scripts/check.sh` fails on a planted defect. `scripts/test-ha-probe.sh` tests the HA down probe against a local stub server.
+`scripts/check.sh` also fails if the ports and containers here stop matching `docker/*.yml`. It also fails when a `setup/` step has no matching prompt in `prompts/`, a prompt names a missing step, or the README step range drifts. `scripts/test-check.sh` proves each check in `scripts/check.sh` fails on a planted defect. `scripts/test-ha-probe.sh` tests the HA down probe against a local stub server.

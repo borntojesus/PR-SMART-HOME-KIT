@@ -12,7 +12,8 @@
 #   PROBE_TIMEOUT       seconds per request (default 10)
 #
 # No token is needed: the probe only asks for the HA start page.
-# Exit code: 0 when HA answered, 1 when it did not, 2 on a usage error.
+# Exit code: 0 when HA answered, 1 when it did not, 2 on a usage error
+# (also: curl missing or the state file cannot be written).
 set -uo pipefail
 
 [ -n "${HA_URL:-}" ] || { echo "set HA_URL, e.g. http://homeassistant:8123" >&2; exit 2; }
@@ -22,6 +23,8 @@ timeout=${PROBE_TIMEOUT:-10}
 
 case $fails_before_alert in ''|*[!0-9]*|0) echo "FAILS_BEFORE_ALERT must be a positive integer" >&2; exit 2;; esac
 case $timeout in ''|*[!0-9]*|0) echo "PROBE_TIMEOUT must be a positive integer" >&2; exit 2;; esac
+
+command -v curl >/dev/null 2>&1 || { echo "ha-probe: curl not found, install it; HA was not checked" >&2; exit 2; }
 
 notify() {
   if [ -n "${NOTIFY_CMD:-}" ]; then
@@ -34,7 +37,9 @@ notify() {
   fi
 }
 
-mkdir -p "$(dirname "$state")"
+# Without a writable state every run starts from 0 and the alert never fires: fail loudly.
+save() { echo "$1" > "$state" 2>/dev/null || { echo "ha-probe: cannot write state file $state" >&2; exit 2; }; }
+mkdir -p "$(dirname "$state")" 2>/dev/null
 fails=0; alerted=0
 # State file holds two numbers: failed checks in a row, and 1 if a down alert was sent.
 if [ -f "$state" ]; then read -r fails alerted < "$state" || true; fi
@@ -47,9 +52,9 @@ code=$(curl -s -o /dev/null -w '%{http_code}' --max-time "$timeout" "${HA_URL%/}
 if [ "$code" = 200 ]; then
   # A failed recovery message keeps the alert flag, so the next run tries again.
   if [ "$alerted" = 1 ] && ! notify "Home Assistant знову відповідає ($HA_URL)."; then
-    echo "0 1" > "$state"; exit 0
+    save "0 1"; exit 0
   fi
-  echo "0 0" > "$state"
+  save "0 0"
   exit 0
 fi
 
@@ -58,5 +63,5 @@ if [ "$fails" -ge "$fails_before_alert" ] && [ "$alerted" = 0 ]; then
   # Only a delivered alert counts: a failed send is retried on the next run.
   notify "Home Assistant не відповідає $fails перевірок поспіль ($HA_URL, код $code). Перевір віртуалку HA, NAS і Tailscale." && alerted=1
 fi
-echo "$fails $alerted" > "$state"
+save "$fails $alerted"
 exit 1

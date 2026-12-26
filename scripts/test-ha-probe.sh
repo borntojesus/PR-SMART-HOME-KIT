@@ -107,6 +107,27 @@ probe "$dead" 2>"$tmp/err"
 expect "leading zero state counts on" "9 1" "$(cat "$tmp/state")"
 grep -q 'value too great' "$tmp/err"; expect "no arithmetic error" 1 $?
 
+# A state file that cannot be written must stop the probe loudly: otherwise every run
+# reads 0 failures, the threshold is never reached and HA can stay down with no alert.
+mkdir -p "$tmp/ro"; chmod 555 "$tmp/ro"; : > "$tmp/sent"
+for _ in 1 2 3 4; do
+  HA_URL=$dead FAILS_BEFORE_ALERT=3 PROBE_STATE="$tmp/ro/state" NOTIFY_CMD="$tmp/notify" PROBE_TIMEOUT=2 \
+    "$root/scripts/ha-probe.sh" 2>"$tmp/err"; rc=$?
+done
+expect "unwritable state is an error exit" 2 "$rc"
+grep -q 'cannot write state' "$tmp/err"; expect "unwritable state is reported" 0 $?
+chmod 755 "$tmp/ro"
+
+# Without curl the probe cannot tell anything about HA: no false "HA is down" alert.
+mkdir -p "$tmp/bin"; for t in bash dirname mkdir; do ln -sf "$(command -v $t)" "$tmp/bin/$t"; done
+rm -f "$tmp/state"; : > "$tmp/sent"
+for _ in 1 2 3; do
+  PATH="$tmp/bin" HA_URL=$up FAILS_BEFORE_ALERT=3 PROBE_STATE="$tmp/state" NOTIFY_CMD="$tmp/notify" PROBE_TIMEOUT=2 \
+    "$tmp/bin/bash" "$root/scripts/ha-probe.sh" 2>/dev/null; rc=$?
+done
+expect "missing curl is a usage error" 2 "$rc"
+expect "missing curl sends no down alert" 0 "$(sent)"
+
 # Usage errors.
 HA_URL='' "$root/scripts/ha-probe.sh" 2>/dev/null; expect "missing HA_URL is a usage error" 2 $?
 HA_URL=x FAILS_BEFORE_ALERT=0 "$root/scripts/ha-probe.sh" 2>/dev/null; expect "zero threshold is a usage error" 2 $?

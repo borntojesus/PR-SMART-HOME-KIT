@@ -77,6 +77,17 @@ fi
 if git grep -nE '%\}[[:space:]]*unknown' -- 'docker/ha-*.example.yaml'; then
   echo "template renders text unknown, use availability instead"; status=1
 fi
+# Blackout: "mains restored" goes out only after a sent "mains lost" (that one waits 30 s),
+# gated by a helper the outage automation turns on, so a 2 s flicker sends nothing.
+if command -v ruby >/dev/null 2>&1; then
+  ruby -ryaml -e '
+    d = YAML.safe_load(File.read("docker/ha-blackout.example.yaml"))
+    a = d.fetch("automation").to_h { |x| [x["id"], x.to_yaml] }
+    h = "input_boolean.blackout_notified"
+    ok = d.fetch("input_boolean", {}).key?("blackout_notified") &&
+      a["blackout_on_battery"].to_s.include?(h) && a["blackout_mains_back"].to_s.include?("is_state(\x27#{h}\x27, \x27on\x27)")
+    exit(ok ? 0 : 1)' || { echo "docker/ha-blackout.example.yaml: mains restored is not gated by input_boolean.blackout_notified"; status=1; }
+fi
 # Agent token rotation: same interval everywhere, and both places link the procedure.
 for f in setup/05-hermes-and-mcp.md docs/agent-safety.md; do
   grep -qE 'Токен мін[а-яі]+ раз на пів року' "$f" || { echo "$f: token rotation interval missing or differs from 'раз на пів року'"; status=1; }

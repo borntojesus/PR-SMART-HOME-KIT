@@ -6,6 +6,12 @@
 # sensor.ups_status must be the RAW NUT status ("Status data" sensor), a list of flags such
 # as "OL", "OL CHRG", "OB DISCHRG", "OB DISCHRG LB". Never compare it to one exact string:
 # after mains returns it is usually "OL CHRG", on low battery "OB DISCHRG LB". Test flags.
+# "Світло повернулось" goes out only after "Світло зникло" was sent: a flicker shorter than
+# 30 s sends neither. The helper keeps its state over an HA restart (no "initial"), so after
+# a full NAS shutdown HA sends the restore message once it is back up.
+input_boolean:
+  blackout_notified:
+    name: "Blackout notified"
 automation:
   - id: blackout_on_battery
     alias: "Blackout: mains lost, running on UPS"
@@ -14,6 +20,9 @@ automation:
         value_template: "{{ 'OB' in states('sensor.ups_status').split() }}"
         for: "00:00:30"                     # ignore flickers shorter than 30 s
     action:
+      - service: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.blackout_notified
       - service: notify.mobile_app_YOUR_PHONE
         data:
           title: "Світло зникло"
@@ -37,10 +46,15 @@ automation:
     trigger:
       - platform: template                # back on mains, charging or not
         value_template: "{{ 'OL' in states('sensor.ups_status').split() }}"
+      - platform: homeassistant           # mains came back while HA was off with the NAS
+        event: start
     condition:
-      - condition: template               # only after a real outage, not after an HA restart
-        value_template: "{{ trigger.from_state is not none and 'OB' in trigger.from_state.state.split() }}"
+      - condition: template               # only after a sent outage message, and on mains now
+        value_template: "{{ is_state('input_boolean.blackout_notified', 'on') and 'OL' in states('sensor.ups_status').split() }}"
     action:
+      - service: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.blackout_notified
       - service: notify.mobile_app_YOUR_PHONE
         data:
           title: "Світло повернулось"

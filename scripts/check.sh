@@ -87,6 +87,8 @@ if command -v ruby >/dev/null 2>&1; then
     ok = d.fetch("input_boolean", {}).key?("blackout_notified") &&
       a["blackout_on_battery"].to_s.include?(h) && a["blackout_mains_back"].to_s.include?("is_state(\x27#{h}\x27, \x27on\x27)")
     exit(ok ? 0 : 1)' || { echo "docker/ha-blackout.example.yaml: mains restored is not gated by input_boolean.blackout_notified"; status=1; }
+else
+  echo "ruby not found, blackout restore gate check skipped"
 fi
 # Agent token rotation: same interval everywhere, and both places link the procedure.
 for f in setup/05-hermes-and-mcp.md docs/agent-safety.md; do

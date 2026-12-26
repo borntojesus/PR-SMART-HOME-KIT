@@ -179,6 +179,17 @@ for f in CLAUDE.md prompts/continue.md; do
   grep -q '«відкладено»' "$f" || { echo "$f does not handle a deferred step ('відкладено')"; status=1; }
 done
 grep -q 'Кроки 01, 02 і 03 не відкладай' CLAUDE.md || { echo "CLAUDE.md lets steps 01-03 be deferred"; status=1; }
+# Steps 01-03 cannot be deferred, so their check must not need the Hetzner server (deferrable,
+# step 05) or the HA VM before step 03 makes it; the agent server's tailnet check lives in step 05.
+for f in setup/01-*.md setup/02-*.md setup/03-*.md; do
+  if grep '^Перевірка: ' "$f" | sed 's/[^.]*перевіряються на кроці 05[^.]*\.//' | grep -qi 'hetzner\|сервер[а-я]* агента'; then
+    echo "$f check needs the Hetzner server, but the step cannot be deferred"; status=1
+  fi
+done
+if grep '^Перевірка: ' setup/02-*.md | sed 's/[^.]*перевіряються на кроці 05[^.]*\.//' | grep -q '8123'; then
+  echo "setup/02 check needs the HA VM, which step 03 creates"; status=1
+fi
+grep '^Перевірка: ' setup/05-*.md | grep -q '5001' || { echo "setup/05 check does not test that the agent server cannot reach DSM 5001"; status=1; }
 grep -q 'відклади' prompts/00-start.md || { echo "prompts/00-start.md does not defer a step that lacks hardware"; status=1; }
 for p in prompts/05.md prompts/06.md prompts/07.md; do
   grep -q '«setup/[^»]*, відкладено»' "$p" || { echo "$p warns about a deferred previous step as if it failed"; status=1; }

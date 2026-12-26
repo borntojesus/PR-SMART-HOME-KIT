@@ -69,3 +69,20 @@ Ran: `scripts/check.sh` exit 0; `scripts/test-check.sh` 26 of 26 ok; `scripts/te
 Checked, no problem: token rotation check passes on the real docs and fails on drift and on a removed link; runbook ports and containers match `docker/*.yml`; step numbers cited in `docs/token-rotation.md` (`setup/05` steps 3 to 6, `setup/02` step 6) match the setup files; no secrets.
 
 Not verified: `docker compose config` (no Docker here, CI runs it); the probe was not run against a real HA, so "start page answers 200 without login" is from HA behaviour knowledge (an HTTPS URL with a self-signed certificate or a redirect would count as down); HA token menu names in `docs/token-rotation.md`; the probe is not installed on the agent host and no notify command is chosen (owner step).
+
+## Update: independent review of `mac/offload-r11-pr-smart-home-kit-082635` (verify10 plus merge-ready note)
+
+Verdict: MERGE: yes, with the fix in `mac/offload-vr11-pr-smart-home-kit-082831` (merge that branch, it contains r11, verify10 and everything before it). `origin/main` is already in its history.
+
+Merge order: vr11 into `main`, nothing else. Do not merge r11, verify10 or earlier branches separately.
+
+Real defects found and fixed:
+- `scripts/check.sh` port mention filter fixed the English case (`imported`, `support`) but kept a bare substring match for `порт`. The docs are in Ukrainian, so a line like `Фото імпортовано у 2026, експорт з 2025` still failed CI with "port 2026 is not published". Fixed: `порт` must be a whole word with its case endings (`порту`, `порти`, `портів`, ...), not part of `імпорт`, `експорт`, `портал`.
+- The bind IP regex accepted only IPv4, so `"[::1]:9443:443"` was skipped by the drift check. Fixed: optional `[v6]:` prefix too.
+- Tests: `test-check.sh` gained `runbook-port-unknown-uk`, `runbook-port-ipv6-bound` and the must-pass case `import-year-not-port-uk`. The IPv6 and `імпорт` cases fail on the r11 `check.sh` (shown before committing).
+
+Checked, no problem: `ha-probe.sh` retry logic (failed down alert retried with new count, failed recovery keeps the flag, no recovery message when no down alert was delivered), base 10 state parsing, `set -u` without `set -e` so a failed notify does not abort before the state write; `docs/audits/merge-ready.md` matches the diff.
+
+Ran: `scripts/check.sh` exit 0; `scripts/test-check.sh` 29 of 29 ok; `scripts/test-ha-probe.sh` 26 of 26 ok; shellcheck clean. No type check, lint config or build exists in this repo.
+
+Not verified: `docker compose config` (no Docker on this Mac, CI runs it); the probe against a real HA; IPv6 bind with no brackets is not valid compose syntax and is not handled.

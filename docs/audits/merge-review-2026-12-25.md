@@ -50,3 +50,22 @@ Ran: `scripts/check.sh` exit 0; `scripts/test-check.sh` 18 of 18 ok (clean plus 
 Checked, no problem: runbook ports match `docker/frigate.yml` and `docker/qbittorrent.yml`; README links resolve; no secrets.
 
 Not verified: `docker compose config` (no Docker here, CI runs it); neither HA package was loaded into a live Home Assistant, so entity names (`sensor.backup_last_successful_automatic_backup`, NUT sensors) and template behaviour are from HA documentation knowledge, not a run; DSM UPS menu names. The "HA down" alert still needs an external probe (open in the roadmap).
+
+## Update: branch `mac/offload-feat10-pr-smart-home-kit-230707` (HA down probe, token rotation, runbook drift check)
+
+Verdict: MERGE: yes, with the fixes in `mac/offload-verify10-pr-smart-home-kit-070240` (merge that branch, it contains feat10, verify8, feat8, feat7 and pass3). `git merge-tree` with current `main` is clean.
+
+Merge order: verify10 into `main`, nothing else. It supersedes verify8 (already in its history); do not merge feat10 or verify8 separately.
+
+Real defects found and fixed:
+- `scripts/ha-probe.sh` marked the down alert as sent even when `NOTIFY_CMD` failed. One failed Telegram call (network blip on the agent host) meant no alert at all until HA came back, which is the exact case the probe exists for. Same for the recovery message. Fixed: the flag is set only after a successful send, a failed send is retried on the next run (the retried alert names the new count), a failed recovery message keeps the flag so the next run retries it.
+- `scripts/ha-probe.sh` read a state count with a leading zero (`08`) as octal: bash arithmetic error and an alert saying "08 перевірок". Fixed with base 10 arithmetic.
+- `scripts/check.sh` drift check skipped compose ports bound to an IP (`"127.0.0.1:9443:443"`), so such a port could be missing from the runbook and CI stayed green. Fixed: optional bind IP in the port regex.
+- `scripts/check.sh` treated any line containing "port" as a port mention, including "imported", "report", "support", so a year on such a line (`imported in 2026`) failed CI. Fixed: whole word `port`/`ports` or `порт`.
+- Tests: `test-ha-probe.sh` gained 8 cases (retry of alert and recovery, octal state); `test-check.sh` gained `runbook-port-ip-bound` plus two must-pass cases (`import-year-not-port`, `ip-bound-port-documented`). Every new case was shown to fail on the original feat10 scripts before committing. `docs/alerts.md` step 4 says a failed send is retried.
+
+Ran: `scripts/check.sh` exit 0; `scripts/test-check.sh` 26 of 26 ok; `scripts/test-ha-probe.sh` 26 of 26 ok; shellcheck clean on all scripts. No type check, lint config or build exists in this repo.
+
+Checked, no problem: token rotation check passes on the real docs and fails on drift and on a removed link; runbook ports and containers match `docker/*.yml`; step numbers cited in `docs/token-rotation.md` (`setup/05` steps 3 to 6, `setup/02` step 6) match the setup files; no secrets.
+
+Not verified: `docker compose config` (no Docker here, CI runs it); the probe was not run against a real HA, so "start page answers 200 without login" is from HA behaviour knowledge (an HTTPS URL with a self-signed certificate or a redirect would count as down); HA token menu names in `docs/token-rotation.md`; the probe is not installed on the agent host and no notify command is chosen (owner step).

@@ -174,6 +174,15 @@ for p in prompts/[0-9][0-9].md; do
   [ -n "$pf" ] || continue
   grep -qF "«$pf, перевірка пройдена»" "$p" || { echo "$p does not ask whether $pf passed its check"; status=1; }
 done
+# A step that lacks a device or service is deferred, not a dead end, and never one the rest stands on.
+for f in CLAUDE.md prompts/continue.md; do
+  grep -q '«відкладено»' "$f" || { echo "$f does not handle a deferred step ('відкладено')"; status=1; }
+done
+grep -q 'Кроки 01, 02 і 03 не відкладай' CLAUDE.md || { echo "CLAUDE.md lets steps 01-03 be deferred"; status=1; }
+grep -q 'відклади' prompts/00-start.md || { echo "prompts/00-start.md does not defer a step that lacks hardware"; status=1; }
+for p in prompts/05.md prompts/06.md prompts/07.md; do
+  grep -q '«setup/[^»]*, відкладено»' "$p" || { echo "$p warns about a deferred previous step as if it failed"; status=1; }
+done
 grep -qx 'progress.md' .gitignore || { echo ".gitignore does not ignore progress.md"; status=1; }
 # README must tell the reader to replace the agent name placeholder.
 grep -q 'AGENT_NAME' README.md || { echo "README lacks AGENT_NAME instruction"; status=1; }

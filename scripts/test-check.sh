@@ -69,6 +69,11 @@ run step-prompt-no-progress "sed -i.bak 's/ Після кожного «гото
 run continue-no-progress-write "sed -i.bak 's/дописуй рядок у progress.md/пиши далі/' prompts/continue.md && rm prompts/continue.md.bak"
 run step-prompt-no-claude-md "sed -i.bak 's/Спершу прочитай CLAUDE.md і /Спершу прочитай /' prompts/06.md && rm prompts/06.md.bak"
 run step-prompt-no-prev-check "sed -i.bak 's/«setup\/04-homepod-apple-home.md, перевірка пройдена»/попередній крок/' prompts/05.md && rm prompts/05.md.bak"
+run claude-no-defer "sed -i.bak '/«відкладено»/d' CLAUDE.md && rm CLAUDE.md.bak"
+run claude-defers-base-step "sed -i.bak 's/Кроки 01, 02 і 03 не відкладай/Будь-який крок можна відкласти/' CLAUDE.md && rm CLAUDE.md.bak"
+run continue-no-defer "sed -i.bak 's/Файл із рядком «відкладено» теж не зроблений: [^.]*\. //' prompts/continue.md && rm prompts/continue.md.bak"
+run start-no-defer "sed -i.bak 's/; крок, для якого цього бракує, відклади, як сказано в CLAUDE.md//' prompts/00-start.md && rm prompts/00-start.md.bak"
+run step-prompt-deferred-prev "sed -i.bak 's/ чи «setup\/04-homepod-apple-home.md, відкладено»//' prompts/05.md && rm prompts/05.md.bak"
 # Words like "imported" are not port mentions: a year next to them must not fail the check.
 pass() { # name, setup-command: check.sh must still pass
   rm -rf "$tmp/r"; mkdir "$tmp/r"

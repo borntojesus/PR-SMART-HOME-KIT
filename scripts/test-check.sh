@@ -47,6 +47,9 @@ run readme-step-range "touch setup/08-extra.md && echo 'setup/08-extra.md' > pro
 run no-continue-prompt "rm prompts/continue.md"
 run start-no-progress "sed -i.bak 's/progress.md/notes.md/' prompts/00-start.md && rm prompts/00-start.md.bak"
 run progress-tracked "sed -i.bak '/^progress.md$/d' .gitignore && rm .gitignore.bak"
+run setup-no-check "sed -i.bak '/^Перевірка: /d' setup/04-homepod-apple-home.md && rm setup/04-homepod-apple-home.md.bak"
+run setup-no-failure-path "sed -i.bak '/^Якщо не вийшло: /d' setup/07-backups.md && rm setup/07-backups.md.bak"
+run prompt-skips-check "sed -i.bak 's/ Наприкінці.*//' prompts/02.md && rm prompts/02.md.bak"
 # Words like "imported" are not port mentions: a year next to them must not fail the check.
 pass() { # name, setup-command: check.sh must still pass
   rm -rf "$tmp/r"; mkdir "$tmp/r"

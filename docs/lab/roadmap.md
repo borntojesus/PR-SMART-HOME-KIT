@@ -13,3 +13,4 @@ Ordered by impact from the audit and research. Each is a decision unless noted.
 9. Run the 14-day demand test from the research (one page, one OLX ad, one chat post, 500 UAH prepayment; threshold 3 prepayments). Needs owner approval for public posts. M.
 10. Link README to the Web Lab page and research once imported (F19), and publish the repo only with the owner's approval. S.
 11. Offline-first fallback (idea): `docs/offline-check.md` written as a quarterly procedure. Next: run it once on the real NAS and fill the table. S.
+12. Main flow (no owner decision needed, done on this branch): every `setup/` file ends with «Перевірка» and «Якщо не вийшло», step prompts ask for the check, `prompts/continue.md` resumes a new chat from a local, gitignored `progress.md`, and `check.sh` fails when steps, prompts, the README step range or these lines drift. Open: walk the checks once on the real NAS and fix any DSM or HA menu names that differ.

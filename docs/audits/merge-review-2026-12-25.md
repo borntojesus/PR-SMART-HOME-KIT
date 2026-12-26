@@ -86,3 +86,21 @@ Checked, no problem: `ha-probe.sh` retry logic (failed down alert retried with n
 Ran: `scripts/check.sh` exit 0; `scripts/test-check.sh` 29 of 29 ok; `scripts/test-ha-probe.sh` 26 of 26 ok; shellcheck clean. No type check, lint config or build exists in this repo.
 
 Not verified: `docker compose config` (no Docker on this Mac, CI runs it); the probe against a real HA; IPv6 bind with no brackets is not valid compose syntax and is not handled.
+
+## Update: independent review of `mac/offload-r12-pr-smart-home-kit-102520` (setup and prompt drift check, resume prompt, step checks)
+
+Verdict: MERGE: yes, with the fixes in `mac/offload-vr12-pr-smart-home-kit-103119` (merge that branch, it contains r12, vr11 and everything before it). `git merge-tree` with current `origin/main` (`635c3c2`) is clean.
+
+Merge order: vr12 into `main`, nothing else. It supersedes vr11 and r12; do not merge them separately.
+
+Real defects found and fixed:
+- Resume could skip a step's check. `progress.md` recorded only items ("файл, номер пункту"), and `prompts/continue.md` resumed from "the first step not in progress.md". After all items of a file were done but its «Перевірка» had not passed, a new chat moved on to the next file, against the rule in `CLAUDE.md` that a file is closed only by its check. Fixed: `CLAUDE.md` and `prompts/00-start.md` write a separate "перевірка пройдена" line, `prompts/continue.md` counts a file done only with that line and starts from the check when all items are there.
+- The author's claim "every setup file ends with Перевірка and Якщо не вийшло" was not enforced: `check.sh` only looked for the lines anywhere. A new numbered step appended below the check (the natural way to extend a file) passed CI and would sit after the check. Fixed: the last two non-empty lines must be `Перевірка:` then `Якщо не вийшло:`.
+- Step and prompt names were matched as regex substrings (`grep -q "$f"`, the dot matches anything); now fixed strings. The new code also had 3 shellcheck infos (`ls` in a pipe, word splitting of grep output); replaced with a glob array and a `while read` loop, shellcheck is clean again.
+- Tests: `test-check.sh` gained `step-after-check`, `failure-before-check`, `continue-skips-check`, `start-no-check-record`. All four fail on the r12 `check.sh` (rc=0) and pass now.
+
+Checked, no problem: every setup file has a matching prompt naming it, every prompt reference resolves, README range "кроки 01-07" matches, `progress.md` is ignored by git, no dashes or secrets in the new text.
+
+Ran: `scripts/check.sh` exit 0; `scripts/test-check.sh` 44 of 44 ok; `scripts/test-ha-probe.sh` all ok; shellcheck clean. No type check, lint config or build exists in this repo.
+
+Not verified: `docker compose config` (no Docker on this Mac, CI runs it); the resume flow was not tried in a real Claude Desktop chat; the «Перевірка» texts (DSM menu names, HA and Tailscale behaviour) were not run against live systems. Pre-existing, not from r12: under `LC_ALL=C` `check.sh` fails the token rotation check on Cyrillic text (CI uses a UTF-8 locale, so CI is green).

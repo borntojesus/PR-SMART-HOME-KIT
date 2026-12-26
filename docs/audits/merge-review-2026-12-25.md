@@ -104,3 +104,20 @@ Checked, no problem: every setup file has a matching prompt naming it, every pro
 Ran: `scripts/check.sh` exit 0; `scripts/test-check.sh` 44 of 44 ok; `scripts/test-ha-probe.sh` all ok; shellcheck clean. No type check, lint config or build exists in this repo.
 
 Not verified: `docker compose config` (no Docker on this Mac, CI runs it); the resume flow was not tried in a real Claude Desktop chat; the «Перевірка» texts (DSM menu names, HA and Tailscale behaviour) were not run against live systems. Pre-existing, not from r12: under `LC_ALL=C` `check.sh` fails the token rotation check on Cyrillic text (CI uses a UTF-8 locale, so CI is green).
+
+## Update: independent review of `mac/offload-r13-pr-smart-home-kit-113921` (probe exit 2, blackout restore gate)
+
+Verdict: MERGE: yes, with the fix in `mac/offload-vr13-pr-smart-home-kit-114428` (merge that branch, it contains r13, vr12 and everything before it). `git merge-tree` with current `origin/main` (`f1b5315`) is clean.
+
+Merge order: vr13 into `main`, nothing else. It supersedes r13 and vr12; do not merge them separately.
+
+Real defect found and fixed:
+- r13 checked the state file only when saving, after curl and after `notify`. A read-only state file holding `0 1` (alert sent) with HA up sent «Home Assistant знову відповідає» on every run, every 5 minutes, and then exited 2. With `FAILS_BEFORE_ALERT=1` and an unwritable state directory it sent the down alert on every run. The redirect error also leaked a raw `Permission denied` line despite `2>/dev/null` (redirect order). Fixed: the probe proves the state file is writable (append of nothing) before curl and before any message, and exits 2 without sending; `docs/alerts.md` step 4 says so and that exit 2 means HA is not checked at all.
+- Tests: `test-ha-probe.sh` gained `read-only state sends no repeated recovery`, `no raw shell error`, `unwritable state with threshold 1 sends no alert spam`. All three failed on the r13 script (3 messages sent) before the fix.
+- Small: `check.sh` now prints a line when the Ruby blackout gate check is skipped, as it does for the compose check.
+
+Author claims checked: missing curl exits 2 and sends nothing (true); unwritable state directory exits 2 (true, but see the defect above); blackout restore is gated by `input_boolean.blackout_notified`, a flicker under 30 s sends neither message, the helper has no `initial` so HA restores it after a NAS shutdown and the `homeassistant: start` trigger or the `OL` template trigger sends the restore once NUT reports mains (logic correct on paper). The author's curl test points at the stopped stub (`$up` after the first stub is killed); it still proves the exit 2, since without curl nothing is contacted.
+
+Ran: `scripts/check.sh` exit 0; `scripts/test-check.sh` 47 of 47 ok; `scripts/test-ha-probe.sh` 33 of 33 ok; shellcheck clean. No type check, lint config or build exists in this repo.
+
+Not verified: the blackout package in a live Home Assistant (template trigger timing at startup, NUT sensor names, `input_boolean` restore); a failed outage notification still leaves the helper on, so a restore message can arrive without a delivered outage message; exit 2 of the probe reaches the owner only if cron mail is set up on the agent host (owner step); `docker compose config` (no Docker on this Mac, CI runs it).

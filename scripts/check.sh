@@ -183,6 +183,16 @@ grep -q 'відклади' prompts/00-start.md || { echo "prompts/00-start.md do
 for p in prompts/05.md prompts/06.md prompts/07.md; do
   grep -q '«setup/[^»]*, відкладено»' "$p" || { echo "$p warns about a deferred previous step as if it failed"; status=1; }
 done
+# Finished house: the resume prompt offers the periodic checks, each named doc exists
+# and still states the interval the prompt promises (quarterly or every half year).
+grep -q 'дім зібраний' prompts/continue.md || { echo "prompts/continue.md has no finished state"; status=1; }
+for pair in setup/07-backups.md:квартал docs/offline-check.md:квартал docs/blackout.md:квартал \
+            docs/agent-safety.md:квартал docs/token-rotation.md:'пів року'; do
+  f=${pair%%:*}; every=${pair#*:}
+  grep -qF "$f" prompts/continue.md || { echo "prompts/continue.md does not offer the periodic check in $f"; status=1; }
+  [ -f "$f" ] || { echo "prompts/continue.md names missing $f"; status=1; continue; }
+  grep -qi "раз на $every" "$f" || { echo "$f no longer says 'раз на $every', prompts/continue.md promises it"; status=1; }
+done
 grep -qx 'progress.md' .gitignore || { echo ".gitignore does not ignore progress.md"; status=1; }
 # README must tell the reader to replace the agent name placeholder.
 grep -q 'AGENT_NAME' README.md || { echo "README lacks AGENT_NAME instruction"; status=1; }

@@ -74,6 +74,10 @@ run claude-defers-base-step "sed -i.bak 's/Кроки 01, 02 і 03 не відк
 run continue-no-defer "sed -i.bak 's/Файл із рядком «відкладено» теж не зроблений: [^.]*\. //' prompts/continue.md && rm prompts/continue.md.bak"
 run start-no-defer "sed -i.bak 's/; крок, для якого цього бракує, відклади, як сказано в CLAUDE.md//' prompts/00-start.md && rm prompts/00-start.md.bak"
 run step-prompt-deferred-prev "sed -i.bak 's/ чи «setup\/04-homepod-apple-home.md, відкладено»//' prompts/05.md && rm prompts/05.md.bak"
+run continue-no-finished-state "sed -i.bak 's/дім зібраний/все/' prompts/continue.md && rm prompts/continue.md.bak"
+run continue-drops-periodic "sed -i.bak 's/, docs\/offline-check.md//' prompts/continue.md && rm prompts/continue.md.bak"
+run periodic-interval-drift "sed -i.bak 's/раз на квартал/раз на рік/' docs/offline-check.md && rm docs/offline-check.md.bak"
+run periodic-doc-missing "rm docs/blackout.md && sed -i.bak '/blackout.md/d' README.md && rm README.md.bak"
 # Words like "imported" are not port mentions: a year next to them must not fail the check.
 pass() { # name, setup-command: check.sh must still pass
   rm -rf "$tmp/r"; mkdir "$tmp/r"

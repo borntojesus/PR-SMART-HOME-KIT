@@ -83,6 +83,30 @@ echo "garbage x" > "$tmp/state"
 probe "http://127.0.0.1:$(cat "$tmp/port2")"; expect "corrupt state recovers" 0 $?
 expect "corrupt state rewritten" "0 0" "$(cat "$tmp/state")"
 
+# A failed alert send is retried on the next run, not lost.
+# shellcheck disable=SC2016 # $1 belongs to the generated script
+printf '#!/bin/sh\n[ -f "%s/notify-ok" ] || exit 1\necho "$1" >> "%s/sent"\n' "$tmp" "$tmp" > "$tmp/flaky"; chmod +x "$tmp/flaky"
+flaky() { HA_URL=$1 FAILS_BEFORE_ALERT=3 PROBE_STATE="$tmp/state" NOTIFY_CMD="$tmp/flaky" PROBE_TIMEOUT=2 "$root/scripts/ha-probe.sh" 2>/dev/null; }
+dead="http://127.0.0.1:$port" # first stub is stopped, nothing listens
+rm -f "$tmp/state"; : > "$tmp/sent"
+flaky "$dead"; flaky "$dead"; flaky "$dead"
+expect "failed send leaves alert unsent" "3 0" "$(cat "$tmp/state")"
+touch "$tmp/notify-ok"; flaky "$dead"
+expect "failed alert retried on next run" 1 "$(sent)"
+grep -q 'не відповідає 4' "$tmp/sent"; expect "retried alert names the new count" 0 $?
+rm -f "$tmp/notify-ok"
+flaky "http://127.0.0.1:$(cat "$tmp/port2")"
+expect "failed recovery message keeps the alert flag" "0 1" "$(cat "$tmp/state")"
+touch "$tmp/notify-ok"; flaky "http://127.0.0.1:$(cat "$tmp/port2")"
+expect "recovery message retried" 2 "$(sent)"
+expect "state clean after retried recovery" "0 0" "$(cat "$tmp/state")"
+
+# Leading zeros in state are decimal, not octal.
+echo "08 0" > "$tmp/state"; : > "$tmp/sent"
+probe "$dead" 2>"$tmp/err"
+expect "leading zero state counts on" "9 1" "$(cat "$tmp/state")"
+grep -q 'value too great' "$tmp/err"; expect "no arithmetic error" 1 $?
+
 # Usage errors.
 HA_URL='' "$root/scripts/ha-probe.sh" 2>/dev/null; expect "missing HA_URL is a usage error" 2 $?
 HA_URL=x FAILS_BEFORE_ALERT=0 "$root/scripts/ha-probe.sh" 2>/dev/null; expect "zero threshold is a usage error" 2 $?

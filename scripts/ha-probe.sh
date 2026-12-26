@@ -26,7 +26,9 @@ case $timeout in ''|*[!0-9]*|0) echo "PROBE_TIMEOUT must be a positive integer" 
 notify() {
   if [ -n "${NOTIFY_CMD:-}" ]; then
     # shellcheck disable=SC2086 # NOTIFY_CMD may hold a command with its own arguments
-    $NOTIFY_CMD "$1" || echo "ha-probe: notify command failed: $1" >&2
+    $NOTIFY_CMD "$1" && return 0
+    echo "ha-probe: notify command failed, will retry next run: $1" >&2
+    return 1
   else
     echo "ha-probe: $1" >&2
   fi
@@ -37,20 +39,24 @@ fails=0; alerted=0
 # State file holds two numbers: failed checks in a row, and 1 if a down alert was sent.
 if [ -f "$state" ]; then read -r fails alerted < "$state" || true; fi
 case $fails in ''|*[!0-9]*) fails=0;; esac
+fails=$((10#$fails)) # leading zeros must not be read as octal
 case $alerted in 1) ;; *) alerted=0;; esac
 
 code=$(curl -s -o /dev/null -w '%{http_code}' --max-time "$timeout" "${HA_URL%/}/" 2>/dev/null) || code=000
 
 if [ "$code" = 200 ]; then
-  if [ "$alerted" = 1 ]; then notify "Home Assistant знову відповідає ($HA_URL)."; fi
+  # A failed recovery message keeps the alert flag, so the next run tries again.
+  if [ "$alerted" = 1 ] && ! notify "Home Assistant знову відповідає ($HA_URL)."; then
+    echo "0 1" > "$state"; exit 0
+  fi
   echo "0 0" > "$state"
   exit 0
 fi
 
 fails=$((fails + 1))
 if [ "$fails" -ge "$fails_before_alert" ] && [ "$alerted" = 0 ]; then
-  notify "Home Assistant не відповідає $fails перевірок поспіль ($HA_URL, код $code). Перевір віртуалку HA, NAS і Tailscale."
-  alerted=1
+  # Only a delivered alert counts: a failed send is retried on the next run.
+  notify "Home Assistant не відповідає $fails перевірок поспіль ($HA_URL, код $code). Перевір віртуалку HA, NAS і Tailscale." && alerted=1
 fi
 echo "$fails $alerted" > "$state"
 exit 1

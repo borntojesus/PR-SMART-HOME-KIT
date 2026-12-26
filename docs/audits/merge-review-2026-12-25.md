@@ -107,7 +107,7 @@ Not verified: `docker compose config` (no Docker on this Mac, CI runs it); the r
 
 ## Update: independent review of `mac/offload-r13-pr-smart-home-kit-113921` (probe exit 2, blackout restore gate)
 
-Verdict: MERGE: yes, with the fix in `mac/offload-vr13-pr-smart-home-kit-114428` (merge that branch, it contains r13, vr12 and everything before it). `git merge-tree` with current `origin/main` (`f1b5315`) is clean.
+Verdict: MERGE: yes, with the fix in `mac/offload-vr13-pr-smart-home-kit-114428` (merge that branch, it contains r13, vr12 and everything before it). `git merge-tree` with current `origin/main` (`635c3c2`) is clean.
 
 Merge order: vr13 into `main`, nothing else. It supersedes r13 and vr12; do not merge them separately.
 
@@ -118,6 +118,6 @@ Real defect found and fixed:
 
 Author claims checked: missing curl exits 2 and sends nothing (true); unwritable state directory exits 2 (true, but see the defect above); blackout restore is gated by `input_boolean.blackout_notified`, a flicker under 30 s sends neither message, the helper has no `initial` so HA restores it after a NAS shutdown and the `homeassistant: start` trigger or the `OL` template trigger sends the restore once NUT reports mains (logic correct on paper). The author's curl test points at the stopped stub (`$up` after the first stub is killed); it still proves the exit 2, since without curl nothing is contacted.
 
-Ran: `scripts/check.sh` exit 0; `scripts/test-check.sh` 47 of 47 ok; `scripts/test-ha-probe.sh` 33 of 33 ok; shellcheck clean. No type check, lint config or build exists in this repo.
+Ran: `scripts/check.sh` exit 0; `scripts/test-check.sh` 45 of 45 ok; `scripts/test-ha-probe.sh` 34 of 34 ok; shellcheck clean. No type check, lint config or build exists in this repo.
 
 Not verified: the blackout package in a live Home Assistant (template trigger timing at startup, NUT sensor names, `input_boolean` restore); a failed outage notification still leaves the helper on, so a restore message can arrive without a delivered outage message; exit 2 of the probe reaches the owner only if cron mail is set up on the agent host (owner step); `docker compose config` (no Docker on this Mac, CI runs it).

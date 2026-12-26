@@ -170,5 +170,10 @@ for f in shopping-list.md prompts/continue.md; do
   [ -f "$f" ] || { echo "prompts/00-start.md names missing $f"; status=1; }
 done
 grep -qF 'shopping-list.md' CLAUDE.md || { echo "CLAUDE.md does not route a newcomer without hardware to shopping-list.md"; status=1; }
+# A resumed chat after shopping only must not jump to "insert disks"; a NAS without disks goes shopping;
+# the agent name is asked at step 05 even when the chat was resumed and never saw prompts/00-start.md.
+grep -qF 'shopping-list.md' prompts/continue.md || { echo "prompts/continue.md does not resume a shopping-only progress.md"; status=1; }
+grep -qF 'Є NAS з дисками: почни з setup/01-nas.md' prompts/00-start.md || { echo "prompts/00-start.md sends a NAS without disks to setup/01-nas.md"; status=1; }
+grep -q 'імʼя' prompts/05.md || { echo "prompts/05.md does not ask for the agent name"; status=1; }
 grep -q '^## Перші 5 хвилин' README.md || { echo "README lacks the 'Перші 5 хвилин' section"; status=1; }
 exit $status

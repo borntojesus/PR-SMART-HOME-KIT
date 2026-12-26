@@ -55,10 +55,13 @@ run failure-before-check "printf 'Перевірка: moved.\\n' >> setup/05-her
 run continue-skips-check "sed -i.bak 's/перевірка пройдена/готово/g' prompts/continue.md && rm prompts/continue.md.bak"
 run start-no-check-record "sed -i.bak 's/перевірка пройдена/готово/g' prompts/00-start.md && rm prompts/00-start.md.bak"
 run prompt-skips-check "sed -i.bak 's/ Наприкінці.*//' prompts/02.md && rm prompts/02.md.bak"
-run start-no-shopping-route "sed -i.bak 's/shopping-list.md/list.md/' prompts/00-start.md && rm prompts/00-start.md.bak"
+run start-no-shopping-route "sed -i.bak 's/shopping-list.md/list.md/g' prompts/00-start.md && rm prompts/00-start.md.bak"
 run start-no-resume-route "sed -i.bak 's/prompts\/continue.md/prompts\/resume.md/' prompts/00-start.md && rm prompts/00-start.md.bak"
 run start-route-missing-file "git mv -q shopping-list.md buy.md 2>/dev/null || mv shopping-list.md buy.md"
 run claude-no-shopping-route "sed -i.bak 's/shopping-list.md/list.md/g' CLAUDE.md && rm CLAUDE.md.bak"
+run continue-no-shopping-resume "sed -i.bak 's/shopping-list.md/list.md/g' prompts/continue.md && rm prompts/continue.md.bak"
+run start-nas-without-disks "sed -i.bak 's/Є NAS з дисками: /Є NAS: /' prompts/00-start.md && rm prompts/00-start.md.bak"
+run step05-no-agent-name "sed -i.bak 's/якщо ще не знаєш імʼя мого агента, спершу спитай його. Потім //' prompts/05.md && rm prompts/05.md.bak"
 run readme-no-first-minutes "sed -i.bak '/^## Перші 5 хвилин/d' README.md && rm README.md.bak"
 # Words like "imported" are not port mentions: a year next to them must not fail the check.
 pass() { # name, setup-command: check.sh must still pass

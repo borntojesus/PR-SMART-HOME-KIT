@@ -139,3 +139,21 @@ Author claims checked: resume from `progress.md` in the start prompt (true), one
 Ran: `scripts/check.sh` exit 0; `scripts/test-check.sh` 53 of 53 ok; `scripts/test-ha-probe.sh` 34 of 34 ok; shellcheck clean. No type check, lint config or build exists in this repo.
 
 Not verified: the first launch in a real Claude Desktop chat with a newcomer (the checks are text drift checks, they do not prove how Claude behaves); `docker compose config` (no Docker on this Mac, CI runs it).
+
+## Update: independent review of `mac/offload-r15-pr-smart-home-kit-144559` (no changes)
+
+The r15 branch does not exist on `origin`: its author changed and pushed nothing and reports the tree equals vr14 (`d8eb59a`). Reviewed vr14 instead, the last unit of work being the r14 first launch routes.
+
+Verdict: MERGE: yes, with the fix in `mac/offload-vr15-pr-smart-home-kit-144953` (merge that branch, it contains vr14, r14 and everything before it). `git merge-tree` with current `origin/main` (`635c3c2`) is clean.
+
+Merge order: vr15 into `main`, nothing else. It supersedes vr14; do not merge vr14, r14 or earlier branches separately. There is nothing to merge from r15.
+
+Real defect found and fixed:
+- The first question and its routes did not match. `prompts/00-start.md` offered three answers (`нічого не куплено; є NAS з дисками; є NAS і HomePod mini`) but routed only «нічого» or «NAS без дисків» to shopping and «NAS з дисками» to setup. The third answer had no route, and «NAS без дисків», which vr14 added a route for, was never offered, so a person with a bare NAS would most likely pick «є NAS і HomePod mini» and Claude would have to guess, the same «Встав диски» without disks case vr14 meant to close. Fixed: the answers are `нічого не куплено; є NAS без дисків; є NAS з дисками`, each route quotes its answer («...»), and with a NAS with disks Claude marks what is still missing (HomePod mini for step 04) in `shopping-list.md` with no purchase without «так». README «Перші 5 хвилин» names the NAS without disks case too.
+- Tests: `check.sh` now extracts the offered answers and fails when one has no «answer» route or when «є NAS без дисків» is not offered; `test-check.sh` gained `start-unrouted-answer` and `start-no-diskless-answer`. The vr14 `check.sh` passes (rc=0) with an unrouted answer planted; the new one fails.
+
+Author claims checked: no commit and nothing pushed (true, the branch is absent on `origin`); first launch, resume and shopping drift tests in `test-check.sh` fail on planted defects (true); 34 probe tests (true, 34 of 34 ok); «Світло повернулось» gated on a sent «Світло зникло» (true on paper, checked by the Ruby gate check). The claim that the remaining scenarios need live HA or a real chat is fair; this review's defect was still catchable in text.
+
+Ran: `scripts/check.sh` exit 0 (also under `en_US.UTF-8`); `scripts/test-check.sh` 55 of 55 ok; `scripts/test-ha-probe.sh` 34 of 34 ok; shellcheck clean. No type check, lint config or build exists in this repo.
+
+Not verified: the first launch in a real Claude Desktop chat (drift checks prove the text, not Claude's behaviour); `docker compose config` (no Docker on this Mac, CI runs it); HA packages in a live Home Assistant.

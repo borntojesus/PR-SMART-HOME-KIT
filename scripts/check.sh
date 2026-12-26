@@ -163,4 +163,12 @@ done
 grep -qx 'progress.md' .gitignore || { echo ".gitignore does not ignore progress.md"; status=1; }
 # README must tell the reader to replace the agent name placeholder.
 grep -q 'AGENT_NAME' README.md || { echo "README lacks AGENT_NAME instruction"; status=1; }
+# First launch: a newcomer without hardware is routed to the shopping list, not to "insert disks",
+# an existing progress.md resumes instead of restarting, and the README says what happens first.
+for f in shopping-list.md prompts/continue.md; do
+  grep -qF "$f" prompts/00-start.md || { echo "prompts/00-start.md does not route to $f"; status=1; }
+  [ -f "$f" ] || { echo "prompts/00-start.md names missing $f"; status=1; }
+done
+grep -qF 'shopping-list.md' CLAUDE.md || { echo "CLAUDE.md does not route a newcomer without hardware to shopping-list.md"; status=1; }
+grep -q '^## Перші 5 хвилин' README.md || { echo "README lacks the 'Перші 5 хвилин' section"; status=1; }
 exit $status

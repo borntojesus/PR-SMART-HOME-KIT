@@ -170,7 +170,7 @@ done
 # A step prompt names the previous step's passed check, so a skipped step is noticed before starting.
 for p in prompts/[0-9][0-9].md; do
   n=$(basename "$p" .md); [ "$n" = 01 ] && continue
-  prev=$(printf '%02d' $((10#$n - 1))); pf=$(ls setup/$prev-*.md 2>/dev/null | head -n1)
+  prev=$(printf '%02d' $((10#$n - 1))); pf=$(compgen -G "setup/$prev-*.md" | head -n1) || true
   [ -n "$pf" ] || continue
   grep -qF "«$pf, перевірка пройдена»" "$p" || { echo "$p does not ask whether $pf passed its check"; status=1; }
 done

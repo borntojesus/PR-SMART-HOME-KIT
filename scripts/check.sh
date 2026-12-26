@@ -160,6 +160,20 @@ grep -q 'progress.md' CLAUDE.md || { echo "CLAUDE.md does not mention progress.m
 for f in CLAUDE.md prompts/00-start.md prompts/continue.md; do
   grep -q 'перевірка пройдена' "$f" 2>/dev/null || { echo "$f does not record or require 'перевірка пройдена' in progress.md"; status=1; }
 done
+# Step prompts are often pasted alone into Claude Desktop, which does not load CLAUDE.md by itself:
+# each must read CLAUDE.md and progress.md and keep appending to progress.md, like a resumed chat.
+for p in prompts/[0-9][0-9].md prompts/continue.md; do
+  [ "$p" = prompts/00.md ] && continue
+  grep -q 'прочитай CLAUDE.md\|Прочитай CLAUDE.md' "$p" || { echo "$p does not read CLAUDE.md"; status=1; }
+  grep -q 'дописуй рядок у progress.md' "$p" || { echo "$p does not keep writing progress.md"; status=1; }
+done
+# A step prompt names the previous step's passed check, so a skipped step is noticed before starting.
+for p in prompts/[0-9][0-9].md; do
+  n=$(basename "$p" .md); [ "$n" = 01 ] && continue
+  prev=$(printf '%02d' $((10#$n - 1))); pf=$(ls setup/$prev-*.md 2>/dev/null | head -n1)
+  [ -n "$pf" ] || continue
+  grep -qF "«$pf, перевірка пройдена»" "$p" || { echo "$p does not ask whether $pf passed its check"; status=1; }
+done
 grep -qx 'progress.md' .gitignore || { echo ".gitignore does not ignore progress.md"; status=1; }
 # README must tell the reader to replace the agent name placeholder.
 grep -q 'AGENT_NAME' README.md || { echo "README lacks AGENT_NAME instruction"; status=1; }

@@ -65,6 +65,10 @@ run start-unrouted-answer "sed -i.bak 's/є NAS з дисками)/є NAS з д�
 run start-no-diskless-answer "sed -i.bak 's/є NAS без дисків; //' prompts/00-start.md && rm prompts/00-start.md.bak"
 run step05-no-agent-name "sed -i.bak 's/якщо ще не знаєш імʼя мого агента, спершу спитай його. Потім //' prompts/05.md && rm prompts/05.md.bak"
 run readme-no-first-minutes "sed -i.bak '/^## Перші 5 хвилин/d' README.md && rm README.md.bak"
+run step-prompt-no-progress "sed -i.bak 's/ Після кожного «готово» і після пройденої.*//' prompts/04.md && rm prompts/04.md.bak"
+run continue-no-progress-write "sed -i.bak 's/дописуй рядок у progress.md/пиши далі/' prompts/continue.md && rm prompts/continue.md.bak"
+run step-prompt-no-claude-md "sed -i.bak 's/Спершу прочитай CLAUDE.md і /Спершу прочитай /' prompts/06.md && rm prompts/06.md.bak"
+run step-prompt-no-prev-check "sed -i.bak 's/«setup\/04-homepod-apple-home.md, перевірка пройдена»/попередній крок/' prompts/05.md && rm prompts/05.md.bak"
 # Words like "imported" are not port mentions: a year next to them must not fail the check.
 pass() { # name, setup-command: check.sh must still pass
   rm -rf "$tmp/r"; mkdir "$tmp/r"

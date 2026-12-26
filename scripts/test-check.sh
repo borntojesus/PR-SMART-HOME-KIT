@@ -34,4 +34,15 @@ run rotation-unlinked "sed -i.bak 's/, як у .docs\/token-rotation.md.//' setu
 run runbook-port-stale "sed -i.bak 's/\"8080:8080\"/\"8090:8080\"/' docker/qbittorrent.yml && rm docker/qbittorrent.yml.bak"
 run runbook-port-unknown "echo '- Port 9999 is the extra UI.' >> docs/runbook.md"
 run runbook-container-missing "sed -i.bak 's/container_name: jellyfin/container_name: jellyfin2/' docker/jellyfin.yml && rm docker/jellyfin.yml.bak"
+run runbook-port-ip-bound "sed -i.bak 's/      - \"8080:8080\"/&\\
+      - \"127.0.0.1:9443:443\"/' docker/qbittorrent.yml && rm docker/qbittorrent.yml.bak"
+# Words like "imported" are not port mentions: a year next to them must not fail the check.
+pass() { # name, setup-command: check.sh must still pass
+  rm -rf "$tmp/r"; mkdir "$tmp/r"
+  git -C "$root" ls-files -z | tar -C "$root" --null -T - -cf - | tar -C "$tmp/r" -xf -
+  (cd "$tmp/r" && git init -q && eval "$2" && git add -A && ./scripts/check.sh >"$tmp/out" 2>&1); rc=$?
+  if [ "$rc" -eq 0 ]; then echo "ok   $1"; else echo "FAIL $1 (rc=$rc)"; cat "$tmp/out"; fail=1; fi
+}
+pass import-year-not-port "echo '- Docs were imported in 2026, support since 2025.' >> docs/runbook.md"
+pass ip-bound-port-documented "sed -i.bak 's/\"8080:8080\"/\"127.0.0.1:8080:8080\"/' docker/qbittorrent.yml && rm docker/qbittorrent.yml.bak"
 exit $fail

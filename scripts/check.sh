@@ -90,7 +90,7 @@ import glob, re, sys
 host_ports, names = set(), set()
 for f in sorted(glob.glob("docker/*.yml")):
     for line in open(f, encoding="utf-8"):
-        m = re.match(r'\s*-\s*"?(\d+):\d+', line)
+        m = re.match(r'\s*-\s*"?(?:[\d.]+:)?(\d+):\d+', line)  # optional bind IP
         if m:
             host_ports.add(m.group(1))
         m = re.match(r'\s*container_name:\s*(\S+)', line)
@@ -101,7 +101,7 @@ bad = [f"runbook lacks host port {p}" for p in sorted(host_ports) if not re.sear
 bad += [f"runbook lacks container {n}" for n in sorted(names) if f"`{n}`" not in runbook]
 for f in ("docs/runbook.md", "setup/06-docker-apps.md"):
     for i, line in enumerate(open(f, encoding="utf-8"), 1):
-        if not re.search(r"port|порт", line, re.I):
+        if not re.search(r"(?<![a-z])ports?\b|порт", line, re.I):  # not import/report/support
             continue
         for p in re.findall(r"(?<![\d./:-])(\d{4,5})(?![\d-])", line):
             if p != "8123" and p not in host_ports:

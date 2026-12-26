@@ -173,7 +173,15 @@ grep -qF 'shopping-list.md' CLAUDE.md || { echo "CLAUDE.md does not route a newc
 # A resumed chat after shopping only must not jump to "insert disks"; a NAS without disks goes shopping;
 # the agent name is asked at step 05 even when the chat was resumed and never saw prompts/00-start.md.
 grep -qF 'shopping-list.md' prompts/continue.md || { echo "prompts/continue.md does not resume a shopping-only progress.md"; status=1; }
-grep -qF 'Є NAS з дисками: почни з setup/01-nas.md' prompts/00-start.md || { echo "prompts/00-start.md sends a NAS without disks to setup/01-nas.md"; status=1; }
+grep -qF '«є NAS з дисками»: почни з setup/01-nas.md' prompts/00-start.md || { echo "prompts/00-start.md sends a NAS without disks to setup/01-nas.md"; status=1; }
+# Every answer the first question offers has its own route ("«answer»"), and a NAS without disks is offered.
+opts=$(sed -n 's/.*що вже є вдома (\([^)]*\)).*/\1/p' prompts/00-start.md)
+[ -n "$opts" ] || { echo "prompts/00-start.md lacks the first question with its answers"; status=1; }
+case ";$opts;" in *"; є NAS без дисків;"*|*";є NAS без дисків;"*) ;; *) echo "prompts/00-start.md does not offer 'є NAS без дисків'"; status=1;; esac
+while IFS= read -r o; do
+  o=$(printf '%s' "$o" | sed -e 's/^ *//' -e 's/ *$//'); [ -n "$o" ] || continue
+  grep -qF "«${o}»" prompts/00-start.md || { echo "prompts/00-start.md offers '$o' but has no route for it"; status=1; }
+done < <(printf '%s\n' "$opts" | tr ';' '\n')
 grep -q 'імʼя' prompts/05.md || { echo "prompts/05.md does not ask for the agent name"; status=1; }
 grep -q '^## Перші 5 хвилин' README.md || { echo "README lacks the 'Перші 5 хвилин' section"; status=1; }
 exit $status

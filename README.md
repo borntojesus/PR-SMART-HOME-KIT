@@ -6,7 +6,9 @@
 
 1. Завантаж репо: на Windows кнопка Code, потім Download ZIP, розпакуй. Або `git clone`.
 2. Відкрий теку в Claude Desktop чи Claude Code.
-3. Встав стартовий промпт з `prompts/00-start.md`. Claude прочитає `CLAUDE.md` і піде по кроках у `setup/`.
+3. Встав стартовий промпт з `prompts/00-start.md`. Claude прочитає `CLAUDE.md` і піде по кроках у `setup/`, а зроблене записуватиме в `progress.md`.
+
+Повертаєшся в новій розмові: встав `prompts/continue.md`, і Claude продовжить з першого незробленого пункту.
 
 ## Що всередині
 

@@ -44,6 +44,9 @@ run prompt-names-wrong-step "sed -i.bak 's/setup\/03-home-assistant.md/setup\/03
 run setup-renamed "mv setup/06-docker-apps.md setup/06-apps.md"
 run start-prompt-drift "sed -i.bak 's/setup\/01-nas.md/setup\/02-tailscale.md/' prompts/00-start.md && rm prompts/00-start.md.bak"
 run readme-step-range "touch setup/08-extra.md && echo 'setup/08-extra.md' > prompts/08.md"
+run no-continue-prompt "rm prompts/continue.md"
+run start-no-progress "sed -i.bak 's/progress.md/notes.md/' prompts/00-start.md && rm prompts/00-start.md.bak"
+run progress-tracked "sed -i.bak '/^progress.md$/d' .gitignore && rm .gitignore.bak"
 # Words like "imported" are not port mentions: a year next to them must not fail the check.
 pass() { # name, setup-command: check.sh must still pass
   rm -rf "$tmp/r"; mkdir "$tmp/r"

@@ -128,6 +128,11 @@ grep -q "$first" CLAUDE.md || { echo "CLAUDE.md does not start at $first"; statu
 # README states the step range ("кроки 01-NN"): it must match the last setup file.
 last=$(basename "$(ls setup/[0-9][0-9]-*.md | tail -n1)"); last=${last%%-*}
 grep -q "кроки 01-$last" README.md || { echo "README step range does not end at $last"; status=1; }
+# Resume flow: progress lives in progress.md, which never goes to git.
+grep -q 'progress.md' prompts/continue.md 2>/dev/null || { echo "prompts/continue.md missing or does not read progress.md"; status=1; }
+grep -q 'progress.md' prompts/00-start.md || { echo "prompts/00-start.md does not write progress.md"; status=1; }
+grep -q 'progress.md' CLAUDE.md || { echo "CLAUDE.md does not mention progress.md"; status=1; }
+grep -qx 'progress.md' .gitignore || { echo ".gitignore does not ignore progress.md"; status=1; }
 # README must tell the reader to replace the agent name placeholder.
 grep -q 'AGENT_NAME' README.md || { echo "README lacks AGENT_NAME instruction"; status=1; }
 exit $status

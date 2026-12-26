@@ -157,3 +157,24 @@ Author claims checked: no commit and nothing pushed (true, the branch is absent 
 Ran: `scripts/check.sh` exit 0 (also under `en_US.UTF-8`); `scripts/test-check.sh` 55 of 55 ok; `scripts/test-ha-probe.sh` 34 of 34 ok; shellcheck clean. No type check, lint config or build exists in this repo.
 
 Not verified: the first launch in a real Claude Desktop chat (drift checks prove the text, not Claude's behaviour); `docker compose config` (no Docker on this Mac, CI runs it); HA packages in a live Home Assistant.
+
+## Update: independent review of `mac/offload-r16-pr-smart-home-kit-160647` (step prompts record progress, deferred steps, finished house)
+
+Reviewed `b6caa23..7e12dd6` (four commits on top of vr15). Fix and this note are on `mac/offload-vr16-pr-smart-home-kit-161940`.
+
+Verdict: MERGE: yes, with the fix in vr16 (merge vr16, it contains r16, vr15 and everything before it). `git merge-tree` with current `origin/main` (`635c3c2`) is clean.
+
+Merge order: vr16 into `main`, nothing else. Do not merge r16, vr15 or earlier branches separately.
+
+Real defect found and fixed:
+- The new deferral rule was a dead end for the case it names. CLAUDE.md and README promise that without a Hetzner server Claude defers steps 05 and 07 and goes on, and steps 01 to 03 cannot be deferred. But the «Перевірка» of `setup/02-tailscale.md` required `tailscale status` on the agent server, DSM 5001 closed from Hetzner and port 8123 of the HA VM answering. Without Hetzner that check can never pass, so the owner is stuck at step 02 forever; and even with Hetzner it cannot pass before step 03 creates the HA VM, while the step 03 prompt warns when step 02 has not passed. The author saw the Hetzner half and left it as "the owner's call"; it is a contradiction inside the branch, not a decision.
+- Fixed: step 02's check now needs only the owner's devices (NAS sees iPhone and Windows, DSM opens from iPhone over Tailscale, 2FA and device approval on); item 2 adds the Hetzner node now if it exists, otherwise items 2, 6 and 7 for it are done at step 05. Step 05 item 3 says so, and step 05's check gained the agent server part (NAS and HA VM visible, DSM 5001 closed, 8123 open), where both the server and HA exist.
+- Tests: `check.sh` fails when the check of step 01, 02 or 03 needs the Hetzner/agent server, when step 02's check needs 8123, or when step 05's check drops the 5001 test; `test-check.sh` gained `base-step-needs-hetzner`, `step02-needs-ha-vm`, `step05-no-dsm-deny`, each failing on the planted defect. Roadmap item 14 updated.
+
+Author claims checked: step prompts 01 to 07 read CLAUDE.md and progress.md and append to it (true); 02 to 07 warn on an unpassed previous step, 05 to 07 accept «відкладено» (true; 02 to 04 rightly do not, 01 to 03 cannot be deferred); `continue.md` handles deferred files and the finished house, oldest periodic check first, restore minutes recorded (true); each periodic doc exists and states its interval (true, `check.sh` enforces it); the new drift tests fail on planted defects (true); shellcheck clean (true).
+
+Minor, not fixed: a periodic restore test writes the same «setup/07-backups.md, перевірка пройдена» marker as finishing step 07; harmless, the latest date is what counts. No rule for a failed periodic check beyond the step's «Якщо не вийшло».
+
+Ran: `scripts/check.sh` exit 0 (also under `en_US.UTF-8`); `scripts/test-check.sh` 71 of 71 ok; `scripts/test-ha-probe.sh` 34 of 34 ok; shellcheck clean. No type check, lint config or build exists in this repo.
+
+Not verified: the flow in a real Claude Desktop chat (drift checks prove the text, not Claude's behaviour); the new step 02 check on real DSM and Tailscale; `docker compose config` (no Docker on this Mac, CI runs it).
